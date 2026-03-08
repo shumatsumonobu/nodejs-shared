@@ -6,31 +6,39 @@ import validator from 'validator';
  */
 export interface IsIntOptions {
   /**
-   * Allows leading zeros if `true`. Defaults to `false`.
+   * Allows leading zeros (e.g., `"01"`) if `true`. Default is `false`.
    */
   allowLeadingZeroes?: boolean;
   /**
-   * Minimum value (inclusive).
+   * Minimum allowed value (inclusive).
    */
   min?: number;
   /**
-   * Maximum value (inclusive).
+   * Maximum allowed value (inclusive).
    */
   max?: number;
   /**
-   * Value must be less than this.
+   * Value must be strictly less than this.
    */
   lt?: number;
   /**
-   * Value must be greater than this.
+   * Value must be strictly greater than this.
    */
   gt?: number;
 }
 
 /**
- * Checks if a string is an integer.
+ * Checks if a string represents a valid integer, optionally within a specified range.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isInt('42');                    // true
+ * validators.isInt('-10');                   // true
+ * validators.isInt('3.14');                  // false
+ * validators.isInt('5', {min: 1, max: 10}); // true
+ * validators.isInt('01', {allowLeadingZeroes: true}); // true
  * @param {string} value The string to validate.
- * @param {IsIntOptions} options Options for integer validation.
+ * @param {IsIntOptions} options Validation options.
  * @return {boolean} `true` if the string is a valid integer, `false` otherwise.
  */
 export default (value: string, options: IsIntOptions = {}): boolean => {
@@ -41,7 +49,7 @@ export default (value: string, options: IsIntOptions = {}): boolean => {
   const validatorOptions = Object.entries(mergedOptions)
     .filter(([, v]) => v != null)
     .reduce((acc, [k, v]) => {
-      // Convert allowLeadingZeroes to allow_leading_zeroes for validator compatibility.
+      // Map camelCase to snake_case for validator.js compatibility.
       const adjustedKey = k === 'allowLeadingZeroes' ? 'allow_leading_zeroes' : k;
       return {...acc, [adjustedKey]: v};
     }, {});

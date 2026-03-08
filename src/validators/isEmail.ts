@@ -6,35 +6,41 @@ import validator from 'validator';
  */
 export interface IsEmailOptions {
   /**
-   * Allows "Display Name <email-address>" format if `true`. Defaults to `false`.
+   * Allows `"Display Name <email>"` format if `true`. Default is `false`.
    */
   allowDisplayName?: boolean;
   /**
-   * Requires "Display Name <email-address>" format if `true`. Defaults to `false`.
+   * Requires `"Display Name <email>"` format if `true`. Default is `false`.
    */
   requireDisplayName?: boolean;
   /**
-   * Allows non-English UTF8 characters in the local part of the email address if `true`. Defaults to `true`.
+   * Allows non-English UTF-8 characters in the local part if `true`. Default is `true`.
    */
   allowUtf8LocalPart?: boolean;
   /**
-   * Requires a TLD in the domain if `true`. Defaults to `true`.
+   * Requires a TLD in the domain part if `true`. Default is `true`.
    */
   requireTld?: boolean;
   /**
-   * Rejects emails with domains in this blacklist. Defaults to an empty array.
+   * Rejects emails with domains in this list. Default is `[]`.
    */
   hostBlacklist?: string[];
   /**
-   * Rejects emails with domains not in this whitelist. Defaults to an empty array.
+   * Only accepts emails with domains in this list. Default is `[]`.
    */
-  hostWhitelist?: string[];  // validator.js's type definitions are missing this, hence the ts-ignore below.
+  hostWhitelist?: string[];
 }
 
 /**
  * Checks if a string is a valid email address.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isEmail('user@example.com');       // true
+ * validators.isEmail('invalid-email');           // false
+ * validators.isEmail('user@localhost', {requireTld: false}); // true
  * @param {string} value The string to validate.
- * @param {IsEmailOptions} options Options for email validation.
+ * @param {IsEmailOptions} options Validation options.
  * @return {boolean} `true` if the string is a valid email, `false` otherwise.
  */
 export default (value: string, options: IsEmailOptions = {}): boolean => {
@@ -45,22 +51,18 @@ export default (value: string, options: IsEmailOptions = {}): boolean => {
     requireTld: true,
     hostBlacklist: [],
     hostWhitelist: [],
-    ...options
+    ...options,
   };
 
-  const validatorOptions: validator.IsEmailOptions = { // Explicitly typing the options for validator.isEmail
+  const validatorOptions: validator.IsEmailOptions = {
     allow_display_name: mergedOptions.allowDisplayName,
     require_display_name: mergedOptions.requireDisplayName,
     allow_utf8_local_part: mergedOptions.allowUtf8LocalPart,
     require_tld: mergedOptions.requireTld,
     host_blacklist: mergedOptions.hostBlacklist,
-
-    // Workaround for missing type definition in validator.js
-    host_whitelist: mergedOptions.hostWhitelist as unknown as string[], // Temporary workaround, 
-
-    // Additional options with default values
+    // Workaround: host_whitelist is missing from @types/validator type definitions.
+    host_whitelist: mergedOptions.hostWhitelist as unknown as string[],
     blacklisted_chars: '',
-    // allow_underscores: false,// allow_underscores seems to be missing from the type definition in node_modules/@types/validator/lib/isEmail.d.ts.
     allow_ip_domain: false,
     ignore_max_length: true,
     domain_specific_validation: false,

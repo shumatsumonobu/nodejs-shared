@@ -1,0 +1,7 @@
+{
+  "name": "nodejs-shared-sandbox",
+  "private": true,
+  "dependencies": {
+    "nodejs-shared": "file:.."
+  }
+}

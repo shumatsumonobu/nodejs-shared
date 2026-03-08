@@ -1,26 +1,35 @@
 import validator, {DecimalLocale} from 'validator';
 
 /**
- * Options for decimal validation.
+ * Options for decimal number validation.
  * @interface
  */
 export interface IsDecimalOptions {
   /**
-   * Requires a decimal point if `true`. Defaults to `false`.
+   * If `true`, requires a decimal point to be present. Default is `false`.
    */
   forceDecimal?: boolean;
   /**
-   * Specifies the number of digits after the decimal point.  Can be a range (e.g., `"1,3"`),
-   * a specific value (e.g., `"3"`), or a minimum value (e.g., `"1,"`). Defaults to `"1,"`.
+   * Specifies the allowed number of digits after the decimal point.
+   * Can be a range (e.g., `"1,3"`), a fixed count (e.g., `"2"`), or a minimum (e.g., `"1,"`).
+   * Default is `"1,"`.
    */
   decimalDigits?: string;
 }
 
 /**
- * Checks if a string is a decimal number.
+ * Checks if a string represents a valid decimal number.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isDecimal('1.5');     // true
+ * validators.isDecimal('100');     // true
+ * validators.isDecimal('1.00003'); // true
+ * validators.isDecimal('abc');     // false
+ * validators.isDecimal('1', {forceDecimal: true}); // false
  * @param {string} value The string to validate.
- * @param {IsDecimalOptions} options Options for decimal validation.
- * @return {boolean} `true` if the string is a valid decimal, `false` otherwise.  Examples of valid decimals: `"0.1"`, `"0.3"`, `"1.1"`, `"1.00003"`, `"4.0"`.
+ * @param {IsDecimalOptions} options Validation options.
+ * @return {boolean} `true` if the string is a valid decimal number, `false` otherwise.
  */
 export default (value: string, options: IsDecimalOptions = {}): boolean => {
   const mergedOptions = {
@@ -29,7 +38,7 @@ export default (value: string, options: IsDecimalOptions = {}): boolean => {
     ...options,
   };
 
-  // Adapting options for validator.isDecimal
+  // Map camelCase options to validator.js's snake_case format.
   const validatorOptions = {
     force_decimal: mergedOptions.forceDecimal,
     decimal_digits: mergedOptions.decimalDigits,

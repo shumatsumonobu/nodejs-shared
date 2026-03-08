@@ -4,18 +4,22 @@
  */
 export interface IsAlphaOptions {
     /**
-     * Characters or patterns to ignore during validation. If a string is provided, those specific characters will be ignored.
-     * If a RegExp is provided, matching patterns will be ignored.  For example, if `ignore` is `"-"` then spaces and hyphens
-     * in the input value will not be considered during validation.  If a RegExp is provided, it should match the characters
-     * to be *ignored*, not the alphabetic characters themselves.
+     * Characters or patterns to ignore during validation.
+     * If a string, those specific characters are ignored. If a RegExp, matching patterns are ignored.
      */
     ignore?: string | RegExp;
 }
 /**
- * Checks if a string is alphabetic (a-zA-Z), optionally ignoring specified characters.
+ * Checks if a string contains only alphabetic characters (a-zA-Z), optionally ignoring specified characters.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isAlpha('Hello');                     // true
+ * validators.isAlpha('Hello World');               // false
+ * validators.isAlpha('Hello World', {ignore: ' '}); // true
  * @param {string} value The string to validate.
- * @param {IsAlphaOptions} options Validation options, including characters to ignore.
- * @return {boolean} `true` if the string is alphabetic (or contains only ignored characters), `false` otherwise.
+ * @param {IsAlphaOptions} options Validation options.
+ * @return {boolean} `true` if the string is alphabetic (ignoring specified characters), `false` otherwise.
  */
 declare const _default: (value: string, options?: IsAlphaOptions) => boolean;
 export default _default;

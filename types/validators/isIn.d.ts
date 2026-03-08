@@ -1,8 +1,14 @@
 /**
- * Checks if the given value is present in the provided array, string, or object keys.
+ * Checks if the given value is present in the provided collection (array, string, or object keys).
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isIn('admin', ['admin', 'user', 'guest']); // true
+ * validators.isIn('root', ['admin', 'user', 'guest']);  // false
+ * validators.isIn('a', 'abc');                          // true
  * @param {string} value The value to search for.
- * @param {any[]|string|object} values The allowed values to check against.  If a string is provided, it is checked against individual characters. If an object is provided, its keys are used for comparison.
- * @return {boolean} True if the value is found, false otherwise.
+ * @param {any[]|string|object} values The collection to search within. Arrays and strings are searched by value; objects are searched by key.
+ * @return {boolean} `true` if the value is found, `false` otherwise.
  */
 declare const _default: (value: string, values: any[] | string | object) => boolean;
 export default _default;

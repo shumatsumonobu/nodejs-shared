@@ -56,18 +56,22 @@ const invalidHashCases = [
   {hash: 'KYT0bf1c35032a71a14c2f719e5a14c1dsjkjkjkjkkjk', algorithms: ['sha1','tiger160','ripemd160','sha256','sha384','sha512','tiger192']},
 ];
 
-describe('Valid hashes', () => {
-  test.each(validHashCases)('should return true for valid hash $hash with algorithm $algorithms', ({hash, algorithms}) => {
-    algorithms.forEach(algorithm => {
-      expect(validators.isHash(hash, algorithm)).toBe(true);
+describe('isHash', () => {
+  // -- valid hashes --
+  describe('valid hashes', () => {
+    test.each(validHashCases)('isHash("$hash", $algorithms) returns true', ({hash, algorithms}) => {
+      algorithms.forEach(algorithm => {
+        expect(validators.isHash(hash, algorithm)).toBe(true);
+      });
     });
   });
-});
 
-describe('Invalid hashes', () => {
-  test.each(invalidHashCases)('should return false for invalid hash $hash with algorithm $algorithms', ({hash, algorithms}) => {
-    algorithms.forEach(algorithm => {
-      expect(validators.isHash(hash, algorithm)).toBe(false);
+  // -- invalid hashes --
+  describe('invalid hashes', () => {
+    test.each(invalidHashCases)('isHash("$hash", $algorithms) returns false', ({hash, algorithms}) => {
+      algorithms.forEach(algorithm => {
+        expect(validators.isHash(hash, algorithm)).toBe(false);
+      });
     });
   });
 });

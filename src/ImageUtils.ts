@@ -11,36 +11,36 @@ import MediaUtils from '~/MediaUtils';
  */
 export interface CropOptions {
   /**
-   * Left offset for cropping.
+   * Left offset (x-coordinate) for the crop region in pixels.
    */
   left: number;
   /**
-   * Top offset for cropping.
+   * Top offset (y-coordinate) for the crop region in pixels.
    */
   top: number;
   /**
-   * Width of the cropped area.
+   * Width of the cropped area in pixels.
    */
   width: number;
   /**
-   * Height of the cropped area.
+   * Height of the cropped area in pixels.
    */
   height: number;
 }
 
 /**
- * Options for merging multiple images.
+ * Options for merging multiple images into a single image.
  * @interface
  */
 export interface MergeImagesOptions {
   /**
-   * Direction of the merged image ('vertical' or 'horizontal').
+   * Layout direction for merging: `'vertical'` stacks images top-to-bottom, `'horizontal'` places them side-by-side.
    */
   direction: 'vertical'|'horizontal';
 
   /**
-   * Background color. Can be a string (e.g., "#ffffff", "black", "transparent") or an object with r, g, b, and alpha properties.
-   * Default is {alpha: 1, b: 0, g: 0, r: 0}.
+   * Background color for the canvas. Can be a CSS color string (e.g., `"#ffffff"`, `"transparent"`)
+   * or an RGBA object. Default is `{alpha: 1, b: 0, g: 0, r: 0}` (opaque black).
    */
   color: string|{
     r?: number;
@@ -50,17 +50,21 @@ export interface MergeImagesOptions {
   };
 
   /**
-   * Alignment of the images ('start', 'center', or 'end'). Default is 'start'.
+   * Alignment of images along the cross axis. Default is `'start'`.
+   * - `'start'`: Align to the top (vertical) or left (horizontal).
+   * - `'center'`: Center-align.
+   * - `'end'`: Align to the bottom (vertical) or right (horizontal).
    */
-  align: 'start'|'center'|'end'|'start';
+  align: 'start'|'center'|'end';
 
   /**
-   * Offset in pixels between each image. Default is 0.
+   * Spacing in pixels between each image. Default is `0`.
    */
   offset: number;
 
   /**
-   * Margin of the result image. Can be a number, a string (CSS shorthand), or an object with top, right, bottom, and left properties.
+   * Margin around the entire merged result. Accepts a uniform number, a CSS-like shorthand string
+   * (e.g., `"10 20 10 20"`), or a `Dimensions` object.
    */
   margin: number|string|Dimensions;
 }
@@ -71,11 +75,11 @@ export interface MergeImagesOptions {
  */
 export interface ResizeOptions {
   /**
-   * Desired width.
+   * Target width in pixels.
    */
   width?: number;
   /**
-   * Desired height.
+   * Target height in pixels.
    */
   height?: number;
   /**
@@ -83,133 +87,139 @@ export interface ResizeOptions {
    */
   output?: string;
   /**
-   * Resize to fit within the specified dimensions, maintaining aspect ratio. If both width and height are provided, the smaller dimension is used as the limit. 
+   * If `true`, resizes to fit within the specified dimensions while maintaining the aspect ratio.
+   * If `false` (default), the image is cropped to cover the specified dimensions.
    */
   contain?: boolean;
 }
 
 /**
- * Represents image data including pixel buffer, dimensions, and offset/position.
+ * Represents image data including pixel buffer, dimensions, and position for compositing.
  * @interface
  */
 export interface ImageData {
   /**
-   * The pixel data buffer.
+   * The raw image data buffer.
    */
   buffer: Buffer;
 
   /**
-   * The height of the image.
+   * The height of the image in pixels.
    */
   height: number;
 
   /**
-   * The horizontal offset of the image data within a larger context.
+   * The horizontal offset applied to this image's position.
    */
   offsetX: number;
 
   /**
-   * The vertical offset of the image data within a larger context.
+   * The vertical offset applied to this image's position.
    */
   offsetY: number;
 
   /**
-   * The width of the image.
+   * The width of the image in pixels.
    */
   width: number;
 
   /**
-   * The x-coordinate of the image's position.
+   * The computed x-coordinate for compositing.
    */
   x: number;
 
   /**
-   * The y-coordinate of the image's position.
+   * The computed y-coordinate for compositing.
    */
   y: number;
 }
 
 /**
- * Represents dimensions with top, right, bottom, and left values.  Useful for padding, margins, etc.
+ * Represents spacing dimensions with top, right, bottom, and left values (similar to CSS box model).
  * @interface
  */
 export interface Dimensions {
   /**
-   * The top dimension.
+   * Top spacing in pixels.
    */
   top: number;
   /**
-   * The right dimension.
+   * Right spacing in pixels.
    */
   right: number;
   /**
-   * The bottom dimension.
+   * Bottom spacing in pixels.
    */
   bottom: number;
   /**
-   * The left dimension.
+   * Left spacing in pixels.
    */
   left: number;
 }
 
 /**
- * Options for converting image formats.
+ * Options for converting between image formats using ImageMagick.
  * @interface
  */
 export interface ConvertImageFormatOptions {
   /**
-   * The version of the BMP format to use. One of "bmp2", "bmp3", or "bmp4".
+   * The BMP format version to use for BMP output. Default is `'bmp3'`.
    */
   bmpVersion?: 'bmp2'|'bmp3'|'bmp4';
   /**
-   * If `true`, uses true color for BMP conversion.
+   * If `true`, uses TrueColor color type for BMP conversion. Default is `true`.
    */
   trueColor?: boolean;
   /**
-   * Margin around the image (in pixels).
+   * Border margin around the image in pixels.
    */
   margin?: number;
   /**
-   * Background color (e.g., "#ffffff", "black", "transparent").
+   * Background/border color for margin (e.g., `"#ffffff"`, `"white"`, `"transparent"`). Default is `'white'`.
    */
   background?: string;
 }
 
 /**
- * Extends the GraphicsMagick ImageInfo interface with optional scene information.
+ * Extends the GraphicsMagick `ImageInfo` interface with optional scene (frame) information for animated images.
  * @interface
  */
 export interface ImageMagickInfo extends gm.ImageInfo {
   /**
-   * An optional array of strings representing scene information.
+   * An array of scene identifiers, typically present for animated GIFs. Each element represents one frame.
    */
   Scene?: string[];
 }
 
 /**
- * Provides utility functions for image manipulation.
+ * Utility class for image manipulation operations including cropping, resizing, merging,
+ * format conversion, and GIF frame extraction.
  * @hideconstructor
  */
 export default class {
   /**
-   * ImageMagick instance.
+   * ImageMagick subclass instance for operations requiring ImageMagick.
    * @private
    */
   private static imageMagick: gm.SubClass = gm.subClass({imageMagick: true});
 
   /**
-   * Crops an image using Sharp.
+   * Crops a rectangular region from an image using Sharp.
+   * Negative left/top values are clamped to 0.
    * @example
    * import {ImageUtils} from 'nodejs-shared';
-   * 
-   * ImageUtils.cropImage('path/to/image.jpg', 'path/to/image2.jpg', {left: 100, top: 100, width: 200, height: 200});
+   *
+   * // Crop a 200x200 region starting at coordinates (100, 50).
+   * await ImageUtils.cropImage('/path/to/photo.jpg', '/path/to/cropped.jpg', {left: 100, top: 50, width: 200, height: 200});
    * @param {string} inputPath Path to the input image file.
    * @param {string} outputPath Path to save the cropped image.
-   * @param {CropOptions} options Cropping options.
+   * @param {CropOptions} options Cropping region options.
    * @return {Promise<void>}
    */
   public static async cropImage(inputPath: string, outputPath: string, options: CropOptions): Promise<void> {
     const {left, top, width, height} = options;
+
+    // Clamp negative offsets to zero to prevent Sharp errors.
     const safeLeft = Math.max(0, left);
     const safeTop = Math.max(0, top);
     await sharp(inputPath)
@@ -218,20 +228,28 @@ export default class {
   }
 
   /**
-   * Merges multiple images into a single image using Sharp.
+   * Merges multiple images into a single image, arranged vertically or horizontally.
    * @example
    * import {ImageUtils} from 'nodejs-shared';
-   * 
+   *
+   * // Stack images vertically with 10px spacing.
    * await ImageUtils.mergeImages(
-   *   ['path/to/image1.jpg', 'path/to/image1.jpg'],
-   *   'path/to/image3.jpg',
-   *   {direction: 'vertical', offset: 30}
+   *   ['/path/to/header.png', '/path/to/body.png', '/path/to/footer.png'],
+   *   '/path/to/merged.png',
+   *   {direction: 'vertical', offset: 10}
+   * );
+   *
+   * // Place images side by side with center alignment.
+   * await ImageUtils.mergeImages(
+   *   ['/path/to/left.png', '/path/to/right.png'],
+   *   '/path/to/combined.png',
+   *   {direction: 'horizontal', align: 'center'}
    * );
    * @param {string[]} inputPaths An array of paths to the input image files.
    * @param {string} outputPath The path to save the merged image.
    * @param {Partial<MergeImagesOptions>} options Optional settings for merging images.
    * @return {Promise<void>}
-   * @throws {TypeError} If inputPaths is not an array or if it's empty.
+   * @throws {TypeError} If `inputPaths` is not a non-empty array.
    */
   public static async mergeImages(inputPaths: string[], outputPath: string, options: Partial<MergeImagesOptions> = {}): Promise<void> {
     if (!Array.isArray(inputPaths) || inputPaths.length < 1)
@@ -243,6 +261,10 @@ export default class {
       offset = 0,
       margin = 0,
     } = options;
+
+    /**
+     * Calculates the pixel offset needed to align an image within the total available space.
+     */
     const calculateAlignmentOffset = (totalSize: number, imageSize: number, alignment: 'start'|'center'|'end'): number => {
       if (alignment === 'center')
         return (totalSize - imageSize) / 2;
@@ -250,11 +272,15 @@ export default class {
         return totalSize - imageSize;
       return 0;
     };
-    const parseMargin = (margin: number|string|Dimensions): Dimensions => {
-      if (typeof margin === 'number')
-        return {top: margin, right: margin, bottom: margin, left: margin};
-      if (typeof margin === 'string') {
-        const [top, right = top, bottom = top, left = right] = margin.split(' ');
+
+    /**
+     * Parses a margin value (number, CSS shorthand string, or Dimensions object) into a Dimensions object.
+     */
+    const parseMargin = (marginValue: number|string|Dimensions): Dimensions => {
+      if (typeof marginValue === 'number')
+        return {top: marginValue, right: marginValue, bottom: marginValue, left: marginValue};
+      if (typeof marginValue === 'string') {
+        const [top, right = top, bottom = top, left = right] = marginValue.split(' ');
         return {
           top: parseInt(top, 10),
           right: parseInt(right, 10),
@@ -262,21 +288,21 @@ export default class {
           left: parseInt(left, 10),
         };
       }
-
-      // Use spread syntax and nullish coalescing operator to preserve existing values and provide defaults.
       return {
-        ...margin,
-        top: margin.top ?? 0,
-        right: margin.right ?? 0,
-        bottom: margin.bottom ?? 0,
-        left: margin.left ?? 0,
+        ...marginValue,
+        top: marginValue.top ?? 0,
+        right: marginValue.right ?? 0,
+        bottom: marginValue.bottom ?? 0,
+        left: marginValue.left ?? 0,
       };
     };
+
+    // Read all input images and extract their metadata (dimensions).
     const imageDataList = await Promise.all(
       inputPaths.map(async (inputPath: string): Promise<ImageData> => {
         const meta = await sharp(inputPath).metadata();
         if (!meta.width || !meta.height)
-          throw new Error(`Invalid image meta for ${inputPath}`)
+          throw new Error(`Invalid image metadata for ${inputPath}`);
         return {
           buffer: fs.readFileSync(inputPath),
           width: meta.width,
@@ -289,6 +315,7 @@ export default class {
       })
     );
 
+    // Calculate cumulative positions for each image based on the layout direction.
     let totalX = 0;
     let totalY = 0;
     const positionedImageList = imageDataList.reduce((acc: ImageData[], data) => {
@@ -298,16 +325,23 @@ export default class {
       totalY += height + offsetY;
       return acc;
     }, []);
+
+    // Parse margin and compute the canvas dimensions.
     const {top, right, bottom, left} = parseMargin(margin);
     const marginVertical = top + bottom;
     const marginHorizontal = left + right;
     const isVertical = direction === 'vertical';
+
+    // For vertical layout: width = max image width, height = sum of all heights + spacing.
+    // For horizontal layout: width = sum of all widths + spacing, height = max image height.
     const totalWidth = isVertical
       ? Math.max(...positionedImageList.map(({width, offsetX}) => width + offsetX))
       : positionedImageList.reduce((total, {width, offsetX}, index) => total + width + offsetX + (index > 0 ? offset : 0), 0);
     const totalHeight = isVertical
       ? positionedImageList.reduce((total, {height, offsetY}, index) => total + height + offsetY + (index > 0 ? offset : 0), 0)
       : Math.max(...positionedImageList.map(({height, offsetY}) => height + offsetY));
+
+    // Create the base canvas with the calculated dimensions.
     const imageBase = sharp({
       create: {
         background: color,
@@ -316,6 +350,8 @@ export default class {
         height: totalHeight + marginVertical,
       },
     });
+
+    // Build the composite overlay list with computed positions for each image.
     const compositeData = positionedImageList.map((imageData, index) => {
       const {buffer, x, y, offsetX, offsetY, width, height} = imageData;
       const px = isVertical
@@ -335,17 +371,19 @@ export default class {
   }
 
   /**
-   * Resizes an image using Sharp.
+   * Resizes an image using Sharp. Can overwrite the original or write to a new file.
    * @example
    * import {ImageUtils} from 'nodejs-shared';
-   * 
-   * // Overwrites the original file with the resized image.
-   * ImageUtils.resizeImage('path/to/image.jpg', {width: 200});
-   * 
-   * // Write the resized image in another file.
-   * ImageUtils.resizeImage('path/to/image.jpg', {
-   *   output: 'path/to/image2.jpg',
-   *   width: 200,
+   *
+   * // Resize to 300px wide (height auto-calculated), overwriting the original.
+   * await ImageUtils.resizeImage('/path/to/photo.jpg', {width: 300});
+   *
+   * // Resize to fit within 800x600, saving to a new file.
+   * await ImageUtils.resizeImage('/path/to/photo.jpg', {
+   *   output: '/path/to/thumbnail.jpg',
+   *   width: 800,
+   *   height: 600,
+   *   contain: true,
    * });
    * @param {string} inputPath Path to the input image file.
    * @param {ResizeOptions} options Resizing options.
@@ -357,24 +395,29 @@ export default class {
     const buffer = await sharp(inputPath).resize({width, height, fit}).toBuffer();
     const outputFilePath = output || inputPath;
     await sharp(buffer).toFile(outputFilePath);
-    sharp.cache(false); // Clear Sharp's cache to prevent issues with subsequent operations
+
+    // Clear Sharp's internal cache to prevent stale data in subsequent operations on the same file.
+    sharp.cache(false);
   }
 
   /**
-   * Gets the number of frames in a GIF image using ImageMagick.
+   * Returns the number of frames in a GIF image using ImageMagick.
+   * Non-GIF images and single-frame GIFs return `1`.
    * @example
    * import {ImageUtils} from 'nodejs-shared';
-   * 
-   * await ImageUtils.getGifFrameCount('path/to/image.gif');
-   * @param {string} imageInput Path or data URL of the GIF image.
-   * @return {Promise<number|null>}  Number of frames, or null if not a GIF or an error occurred.
-   * @throws {Error} If input is a file path and the file is not found.
+   *
+   * const frameCount = await ImageUtils.getGifFrameCount('/path/to/animation.gif');
+   * // 24
+   * @param {string} imageInput File path or data URL of the GIF image.
+   * @return {Promise<number|null>} The number of frames, or `null` if an error occurred.
+   * @throws {Error} If the input is a file path and the file does not exist.
    */
   public static async getGifFrameCount(imageInput: string): Promise<number|null> {
     const isInputPath = FileUtils.isPath(imageInput);
     if (isInputPath && !FileUtils.exists(imageInput))
       throw new Error(`Input file ${imageInput} not found`);
     return new Promise<number|null>((resolve, reject) => {
+      // If the input is a data URL, write it to a temporary file first.
       let inputFilePath = imageInput;
       if (!isInputPath) {
         const dataUrlParts = MediaUtils.parseDataUrl(imageInput);
@@ -384,11 +427,11 @@ export default class {
       this.imageMagick(inputFilePath).identify((err: Error|null, data: ImageMagickInfo) => {
         if (err)
           return reject(err);
-        const format = (data.format || '').toLowerCase(); // handle cases where data.format is null or undefined
+        const format = (data.format || '').toLowerCase();
         if (format === 'gif' && Array.isArray(data?.Scene))
           resolve(data.Scene.length);
         else
-          resolve(1); // Non-GIFs or GIFs with no Scene data are considered to have 1 frame
+          resolve(1);
       });
     });
   }
@@ -397,16 +440,16 @@ export default class {
    * Extracts and saves the first frame of an animated GIF using ImageMagick.
    * @example
    * import {ImageUtils} from 'nodejs-shared';
-   * 
-   * // Overwrite the first frame with the original file.
-   * await ImageUtils.extractFirstGifFrame('path/to/image.gif');
-   * 
-   * // Write the first frame in a separate file.
-   * await ImageUtils.extractFirstGifFrame('path/to/image.gif', 'path/to/image2.gif');
-   * @param {string} imageInput Path or data URL of the animated GIF.
-   * @param {string} outputPath Output path for the first frame. If not provided, the original file will be overwritten if it is a path; if it's a data URL, outputPath is required.
+   *
+   * // Extract the first frame, overwriting the original file.
+   * await ImageUtils.extractFirstGifFrame('/path/to/animation.gif');
+   *
+   * // Extract the first frame and save to a separate file.
+   * await ImageUtils.extractFirstGifFrame('/path/to/animation.gif', '/path/to/first-frame.gif');
+   * @param {string} imageInput File path or data URL of the animated GIF.
+   * @param {string} outputPath Output path for the first frame. If omitted and the input is a file path, the original file is overwritten. Required when the input is a data URL.
    * @return {Promise<void>}
-   * @throws {Error} If the input file is not found, input is a data URL and no output path is specified, or an error occurs during processing.
+   * @throws {Error} If the input file is not found, or if the input is a data URL and no output path is provided.
    */
   public static async extractFirstGifFrame(imageInput: string, outputPath?: string): Promise<void> {
     const isInputPath = FileUtils.isPath(imageInput);
@@ -416,12 +459,16 @@ export default class {
       throw new Error('If the input is a data URL, an output path is required');
     return new Promise<void>((resolve, reject) => {
       const finalOutputPath = outputPath || imageInput;
+
+      // If the input is a data URL, write it to a temporary file first.
       let inputFilePath = imageInput;
       if (!isInputPath) {
         const dataUrlParts = MediaUtils.parseDataUrl(imageInput);
         inputFilePath = FileUtils.getTmpPath(dataUrlParts?.extension || 'tmp');
         MediaUtils.writeImage(inputFilePath, imageInput);
       }
+
+      // The `[0]` suffix tells ImageMagick to select only the first frame.
       this.imageMagick(`${inputFilePath}[0]`).write(finalOutputPath, (err: Error|null) => {
         if (err)
           return reject(err);
@@ -431,32 +478,40 @@ export default class {
   }
 
   /**
-   * Gets image dimensions using the `image-size` npm package.
+   * Returns the width and height of an image file.
    * @example
    * import {ImageUtils} from 'nodejs-shared';
-   * 
-   * ImageUtils.getImageDimensions('path/to/image.jpg');// {width: 960, height: 640}
+   *
+   * const dimensions = ImageUtils.getImageDimensions('/path/to/photo.jpg');
+   * // {width: 1920, height: 1080}
+   *
+   * const invalid = ImageUtils.getImageDimensions('/path/to/corrupted.bin');
+   * // null
    * @param {string} filePath Path to the image file.
-   * @return {{width: number, height: number}|null} Image dimensions, or `null` if an error occurs or the image is invalid.
+   * @return {{width: number, height: number}|null} Image dimensions, or `null` if the file is not a valid image.
    */
   public static getImageDimensions(filePath: string): {width: number; height: number}|null {
     try {
       const {width, height} = sizeOf(filePath);
       return width && height ? {width, height} : null;
-    } catch (error) {
-      return null; // Handle errors gracefully, e.g. log the error
+    } catch {
+      return null;
     }
   }
 
   /**
-   * Converts between image formats using ImageMagick.
+   * Converts an image to a different format using ImageMagick and returns the result as a data URL.
+   * Supports file paths and data URLs as input.
    * @example
    * import {ImageUtils} from 'nodejs-shared';
-   * 
-   * // Convert jpg to png and write in file.
-   * await ImageUtils.convertImageFormat('path/to/image.jpg', 'path/to/image.png');
-   * @param {string} imageInput Path or data URL of the input image.
-   * @param {string} outputPath Optional output path for the converted image. If not provided, a temporary file is used.
+   *
+   * // Convert JPEG to PNG.
+   * const dataUrl = await ImageUtils.convertImageFormat('/path/to/photo.jpg', '/path/to/photo.png');
+   *
+   * // Convert to BMP with a 5px white border.
+   * const bmpDataUrl = await ImageUtils.convertImageFormat('/path/to/image.png', '/path/to/image.bmp', {margin: 5, background: 'white'});
+   * @param {string} imageInput File path or data URL of the input image.
+   * @param {string} outputPath Output path for the converted image. If omitted, a temporary file is used.
    * @param {ConvertImageFormatOptions} options Conversion options.
    * @return {Promise<string>} Data URL of the converted image.
    * @throws {Error} If the input file is not found or an error occurs during conversion.
@@ -472,6 +527,7 @@ export default class {
     if (isInputPath && !FileUtils.exists(imageInput))
       throw new Error(`Input file ${imageInput} not found`);
     return new Promise<string>((resolve, reject) => {
+      // If the input is a data URL, write it to a temporary file first.
       let inputFilePath = imageInput;
       if (!isInputPath) {
         const dataUrlParts = MediaUtils.parseDataUrl(imageInput);
@@ -479,9 +535,13 @@ export default class {
         MediaUtils.writeImage(inputFilePath, imageInput);
       }
       const inputExt = (FileUtils.getExtension(inputFilePath) || '').toLowerCase();
+
+      // For GIF inputs, use only the first frame to avoid multi-frame output.
       const firstFramePath = inputExt === 'gif' ? `${inputFilePath}[0]` : inputFilePath;
       const tmpOutputPath = outputPath || FileUtils.getTmpPath(inputExt);
       const outputExt = (FileUtils.getExtension(tmpOutputPath) || '').toLowerCase();
+
+      // BMP output requires a version prefix (e.g., "bmp3:") for ImageMagick.
       const bmpVersionPrefix = outputExt === 'bmp' ? `${bmpVersion}:` : '';
       const image = this.imageMagick(firstFramePath);
       if (outputExt === 'bmp' && trueColor)

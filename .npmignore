@@ -1,4 +1,12 @@
+# Dependencies
 node_modules/
+
+# IDE
 .vscode/
+
+# Tests
 __tests__/
-demo/
+sandbox/
+
+# AI assistant
+.claude/

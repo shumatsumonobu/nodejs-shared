@@ -1,7 +1,15 @@
 /**
- * Checks if the given string is a valid port number.
+ * Checks if the given string is a valid port number (0-65535).
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isPort('8080');  // true
+ * validators.isPort('443');   // true
+ * validators.isPort('0');     // true
+ * validators.isPort('70000'); // false
+ * validators.isPort('abc');   // false
  * @param {string} value The string to validate.
- * @return {boolean} True if the string is a valid port number, false otherwise.
+ * @return {boolean} `true` if the string is a valid port number, `false` otherwise.
  */
 declare const _default: (value: string) => boolean;
 export default _default;

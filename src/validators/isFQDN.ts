@@ -6,20 +6,27 @@ import validator from 'validator';
  */
 export interface IsFQDNOptions {
   /**
-   * Requires a Top-Level Domain (TLD) if `true`. Defaults to `true`.
+   * Requires a Top-Level Domain (TLD) if `true`. Default is `true`.
    */
   requireTld?: boolean;
   /**
-   * Allows wildcard domains (e.g., `*.example.com`) if `true`. Defaults to `false`.
+   * Allows wildcard domains (e.g., `*.example.com`) if `true`. Default is `false`.
    */
   allowWildcard?: boolean;
 }
 
 /**
- * Checks if a string is a Fully Qualified Domain Name (FQDN).
+ * Checks if a string is a valid Fully Qualified Domain Name (FQDN).
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isFQDN('example.com');           // true
+ * validators.isFQDN('sub.example.com');       // true
+ * validators.isFQDN('localhost');              // false (no TLD)
+ * validators.isFQDN('*.example.com', {allowWildcard: true}); // true
  * @param {string} value The string to validate.
- * @param {IsFQDNOptions} options Options for FQDN validation.
- * @return {boolean} `true` if the string is a valid FQDN, `false` otherwise.  Examples of valid FQDNs: `"domain.com"`, `"subdomain.domain.com"`.
+ * @param {IsFQDNOptions} options Validation options.
+ * @return {boolean} `true` if the string is a valid FQDN, `false` otherwise.
  */
 export default (value: string, options: IsFQDNOptions = {}): boolean => {
   const mergedOptions = {
@@ -30,10 +37,10 @@ export default (value: string, options: IsFQDNOptions = {}): boolean => {
 
   const validatorOptions = {
     require_tld: mergedOptions.requireTld,
-    allow_underscores: false, // Fixed to false as per original code
-    allow_trailing_dot: false, // Fixed to false as per original code
-    allow_numeric_tld: false, // Fixed to false as per original code
+    allow_underscores: false,
+    allow_trailing_dot: false,
+    allow_numeric_tld: false,
     allow_wildcard: mergedOptions.allowWildcard,
-  }
+  };
   return validator.isFQDN(value, validatorOptions);
 }

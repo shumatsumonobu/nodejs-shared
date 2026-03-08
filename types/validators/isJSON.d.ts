@@ -4,14 +4,21 @@
  */
 export interface IsJSONOptions {
     /**
-     * Accepts primitive JSON values (`true`, `false`, `null`) if `true`. Defaults to `false`.
+     * If `true`, also accepts primitive JSON values (`true`, `false`, `null`). Default is `false`.
      */
     allowPrimitives?: boolean;
 }
 /**
  * Checks if a string is valid JSON.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isJSON('{"key": "value"}');  // true
+ * validators.isJSON('[1, 2, 3]');         // true
+ * validators.isJSON('{invalid}');         // false
+ * validators.isJSON('true', {allowPrimitives: true}); // true
  * @param {string} value The string to validate.
- * @param {IsJSONOptions} options Options for JSON validation.
+ * @param {IsJSONOptions} options Validation options.
  * @return {boolean} `true` if the string is valid JSON, `false` otherwise.
  */
 declare const _default: (value: string, options?: IsJSONOptions) => boolean;

@@ -6,15 +6,22 @@ import validator from 'validator';
  */
 export interface IsJSONOptions {
   /**
-   * Accepts primitive JSON values (`true`, `false`, `null`) if `true`. Defaults to `false`.
+   * If `true`, also accepts primitive JSON values (`true`, `false`, `null`). Default is `false`.
    */
   allowPrimitives?: boolean;
 }
 
 /**
  * Checks if a string is valid JSON.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isJSON('{"key": "value"}');  // true
+ * validators.isJSON('[1, 2, 3]');         // true
+ * validators.isJSON('{invalid}');         // false
+ * validators.isJSON('true', {allowPrimitives: true}); // true
  * @param {string} value The string to validate.
- * @param {IsJSONOptions} options Options for JSON validation.
+ * @param {IsJSONOptions} options Validation options.
  * @return {boolean} `true` if the string is valid JSON, `false` otherwise.
  */
 export default (value: string, options: IsJSONOptions = {}): boolean => {
@@ -25,10 +32,6 @@ export default (value: string, options: IsJSONOptions = {}): boolean => {
   const validatorOptions = {
     allow_primitives: mergedOptions.allowPrimitives,
   };
- 
-  // NOTE: validator.isJSON accepts an options object as its second parameter,
-  // but this is missing from its TypeScript definitions, causing a type error.
-  // Consider submitting a PR to the validator library to update the types.
-  // @ts-ignore
+  // @ts-ignore - validator.isJSON options parameter is missing from @types/validator type definitions.
   return validator.isJSON(value, validatorOptions);
 }

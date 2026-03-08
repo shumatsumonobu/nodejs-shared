@@ -4,19 +4,27 @@
  */
 export interface IsIPOptions {
     /**
-     * IP version to check (`4`, `6`, `"4"`, or `"6"`). Defaults to `undefined` (allows both versions).
+     * IP version to validate: `4`, `6`, `"4"`, or `"6"`. Default is `undefined` (accepts both).
      */
     version?: 4 | 6 | '4' | '6';
     /**
-     * Allows IP range input (e.g., "127.0.0.1/24", "2001::/128") if `true`. Defaults to `false`.
+     * Allows CIDR range notation (e.g., `"192.168.1.0/24"`) if `true`. Default is `false`.
      */
     allowRange?: boolean;
 }
 /**
- * Checks if a string is a valid IP address (v4 or v6).
+ * Checks if a string is a valid IP address (IPv4 or IPv6), optionally including CIDR range notation.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isIP('192.168.1.1');                   // true
+ * validators.isIP('::1');                           // true
+ * validators.isIP('192.168.1.1', {version: 4});     // true
+ * validators.isIP('192.168.1.0/24', {allowRange: true}); // true
+ * validators.isIP('999.999.999.999');               // false
  * @param {string} value The string to validate.
- * @param {IsIPOptions} options Options for IP address validation.
- * @return {boolean} `true` if the string is a valid IP address (or IP range if allowed), `false` otherwise.
+ * @param {IsIPOptions} options Validation options.
+ * @return {boolean} `true` if the string is a valid IP address, `false` otherwise.
  */
 declare const _default: (value: string, options?: IsIPOptions) => boolean;
 export default _default;

@@ -1,2 +1,9 @@
+# Dependencies
 node_modules/
+sandbox/node_modules/
+
+# IDE
 .vscode/
+
+# AI assistant
+.claude/

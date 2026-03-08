@@ -1,8 +1,13 @@
 /**
- * Checks if the given date string is after the comparison date.
- * @param {string} value The date string to validate.  Must be in a format understood by `validator.isAfter`.
- * @param {string} comparisonDate The date string to compare against.  Must be in a format understood by `validator.isAfter`. Defaults to the current date in ISO 8601 format.
- * @return {boolean} True if the value is after the comparison date, false otherwise.
+ * Checks if the given date string represents a date that is after the specified comparison date.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isAfter('2025-12-31', '2025-01-01'); // true
+ * validators.isAfter('2025-01-01', '2025-12-31'); // false
+ * @param {string} value The date string to validate.
+ * @param {string} comparisonDate The date string to compare against. Defaults to the current date.
+ * @return {boolean} `true` if `value` is after `comparisonDate`, `false` otherwise.
  */
 declare const _default: (value: string, comparisonDate?: string) => boolean;
 export default _default;

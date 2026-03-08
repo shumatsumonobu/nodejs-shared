@@ -2,6 +2,10 @@ import {Buffer} from 'node:buffer';
 import mime from 'mime';
 import FileUtils from '~/FileUtils';
 
+/**
+ * Regular expression to match and parse base64-encoded data URLs.
+ * Captures: [1] MIME type, [2] base64 data.
+ */
 const dataUrlRegex = /^data:([^;]+);base64,(.*)$/;
 
 /**
@@ -10,25 +14,26 @@ const dataUrlRegex = /^data:([^;]+);base64,(.*)$/;
  */
 export interface DataUrlParts {
   /**
-   * The MIME type of the data URL. e.g., "image/png".
+   * The MIME type (e.g., `"image/png"`, `"image/jpeg"`).
    */
   mimeType: string;
   /**
-   * The base64 encoded data portion of the URL.
+   * The base64 encoded data portion.
    */
   base64: string;
   /**
-   * The file extension extracted from the MIME type. e.g., "png". Can be `null` if no extension is found.
+   * The file extension derived from the MIME type (e.g., `"png"`, `"jpg"`).
+   * `null` if the extension cannot be determined.
    */
   extension: string|null;
   /**
-   * The size of the base64 encoded data in bytes.
+   * The approximate size of the decoded data in bytes.
    */
   bytesize: number;
 }
 
 /**
- * Options for writing a data URL to a file.
+ * Options for writing image data to a file.
  * @interface
  */
 export interface WriteImageOptions {
@@ -52,43 +57,44 @@ export interface WriteImageOptions {
 }
 
 /**
- * Utility class for media manipulation, including image processing and data URL handling.
+ * Utility class for media data handling, including data URL parsing, validation, and image file writing.
  * @hideconstructor
  */
 export default class {
   /**
-   * Checks if a string is a data URL.
+   * Checks if a string is a valid base64-encoded data URL.
    * @example
    * import {MediaUtils} from 'nodejs-shared';
-   * 
-   * if (MediaUtils.isDataUrl('data:image/jpeg;base64,AA==...'))
-   *   ;
+   *
+   * MediaUtils.isDataUrl('data:image/png;base64,iVBORw0KGgo='); // true
+   * MediaUtils.isDataUrl('https://example.com/image.png');       // false
+   * MediaUtils.isDataUrl('not a data url');                      // false
    * @param {string} dataUrl The string to check.
-   * @return {boolean} True if the string is a data URL, false otherwise.
+   * @return {boolean} `true` if the string is a valid data URL, `false` otherwise.
    */
   public static isDataUrl(dataUrl: string): boolean {
     return dataUrlRegex.test(dataUrl);
   }
 
   /**
-   * Parses a data URL and extracts its components (MIME type, base64 data, file extension, and byte size).
-   * Normalizes "jpeg" extension to "jpg".
+   * Parses a data URL and extracts its components: MIME type, base64 data, file extension, and byte size.
+   * The `"jpeg"` extension is normalized to `"jpg"`.
    * @example
    * import {MediaUtils} from 'nodejs-shared';
-   * 
-   * // Parse a data URL to extract its MIME type, base64 encoded data, file extension, and size.
-   * const dataUrlParts = MediaUtils.parseDataUrl('data:image/jpeg;base64,AA==...'); 
-   * console.log(dataUrlParts);
+   *
+   * const parts = MediaUtils.parseDataUrl('data:image/png;base64,iVBORw0KGgo=');
    * // {
-   * //   mimeType: 'image/jpeg',
-   * //   base64: '/9j/4AAQSk...',
-   * //   extension: 'jpg',
-   * //   bytesize: 45056
+   * //   mimeType: 'image/png',
+   * //   base64: 'iVBORw0KGgo=',
+   * //   extension: 'png',
+   * //   bytesize: 7
    * // }
-   * @param {string} dataUrl The data URL to parse.
-   * @return {DataUrlParts|null} An object containing the parsed `type`, `base64` data, `extension`, and `bytesize`, or `null` if the input is not a valid data URL.
+   *
+   * MediaUtils.parseDataUrl('invalid-string'); // null
+   * @param {string} dataUrl The data URL string to parse.
+   * @return {DataUrlParts|null} The parsed components, or `null` if the input is not a valid data URL.
    */
-   public static parseDataUrl(dataUrl: string): DataUrlParts|null {
+  public static parseDataUrl(dataUrl: string): DataUrlParts|null {
     const matches = dataUrl.match(dataUrlRegex);
     if (!matches)
       return null;
@@ -96,50 +102,54 @@ export default class {
     const mimeType = matches[1];
     const base64 = matches[2];
 
-    // Calculate the byte size of the base64 encoded string.
-    const paddingChars = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;  // Simplified padding calculation.
+    // Calculate the byte size from the base64 string length, accounting for padding characters.
+    const paddingChars = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
     const bytesize = (base64.length * (3 / 4)) - paddingChars;
 
     let extension = mime.getExtension(mimeType);
 
-    // Normalize "jpeg" to "jpg"
+    // Normalize "jpeg" to the more commonly used "jpg" extension.
     if (extension === 'jpeg')
       extension = 'jpg';
     return {mimeType, base64, extension, bytesize};
   }
 
   /**
-   * Writes image data to a file.
+   * Writes image data to a file. Accepts data URLs, Buffers, or raw SVG strings.
+   * For data URL inputs, the base64 content is decoded before writing.
+   * For SVG data URLs, URI-encoded content is also handled.
    * @example
    * import {MediaUtils} from 'nodejs-shared';
-   * 
-   * // Write a JPEG image using a data URL.
-   * MediaUtils.writeImage('path/to/image.jpg', 'data:image/jpeg;base64,AA==...');
-   * 
-   * // Write a PNG image using a Buffer.
-   * MediaUtils.writeImage('path/to/image.png', Buffer.from([...]));
-   * 
-   * // Write an SVG image using a string.
-   * writeImage('path/to/image.svg', '<svg>...</svg>');
-   * 
-   * // Write with file system options.
-   * MediaUtils.writeImage('path/to/image.png', Buffer.from([...]), {mode: 0o644, owner: {username: 'nginx', groupName: 'nginx'}});
-   * @param {string} outputPath The path to the output file. The file extension must be provided.
+   *
+   * // Write an image from a data URL.
+   * MediaUtils.writeImage('/uploads/photo.jpg', 'data:image/jpeg;base64,/9j/4AAQ...');
+   *
+   * // Write an image from a Buffer.
+   * MediaUtils.writeImage('/uploads/icon.png', imageBuffer);
+   *
+   * // Write a raw SVG string directly.
+   * MediaUtils.writeImage('/uploads/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg">...</svg>');
+   *
+   * // Write with custom file permissions and ownership.
+   * MediaUtils.writeImage('/var/www/images/banner.png', imageBuffer, {mode: 0o644, owner: {username: 'www-data'}});
+   * @param {string} outputPath The path to the output file (must include a file extension).
    * @param {string|Buffer} data The image data as a data URL, Buffer, or SVG string.
    * @param {WriteImageOptions} options File write options.
-   * @throws {TypeError} If data is not a string or Buffer, or if the data URL is invalid.
+   * @throws {TypeError} If `data` is not a valid data URL, Buffer, or SVG string.
    * @throws {Error} If the file writing operation fails.
    */
   public static writeImage(outputPath: string, data: string|Buffer, options: WriteImageOptions = {mode: 0o755}) {
     let dataToWrite: string|Buffer;
     if (typeof data === 'string') {
       const dataUrlParts = this.parseDataUrl(data);
-      if (dataUrlParts) { // It's a data URL
-        dataToWrite = dataUrlParts.mimeType === 'image/svg+xml' 
+      if (dataUrlParts) {
+        // Data URL input: decode base64 to binary. For SVG data URLs, handle both base64 and URI-encoded content.
+        dataToWrite = dataUrlParts.mimeType === 'image/svg+xml'
           ? (FileUtils.isBase64(dataUrlParts.base64) ? Buffer.from(dataUrlParts.base64, 'base64') : decodeURIComponent(dataUrlParts.base64))
           : Buffer.from(dataUrlParts.base64, 'base64');
-      } else if (outputPath.endsWith('.svg')) // Handle svg string directly
-        dataToWrite = data; // Assume it is a raw SVG string if not a dataURL and has .svg extension
+      } else if (outputPath.endsWith('.svg'))
+        // Raw SVG string input (not a data URL).
+        dataToWrite = data;
       else
         throw new TypeError('Data is not a valid data URL, Buffer, or SVG string.');
     } else if (data instanceof Buffer)

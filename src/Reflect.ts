@@ -1,85 +1,83 @@
 /**
- * Interface for retrieving reflective information about classes and objects.
+ * Utility class for retrieving reflective information about classes and their instances,
+ * such as enumerating static methods or instance methods.
  * @hideconstructor
  */
 export default class {
   /**
-   * Find static methods from the class.
+   * Returns the names of all static methods defined on a class and its prototype chain.
    * @example
    * import {Reflect} from 'nodejs-shared';
-   * 
-   * class Dog {
+   *
+   * class Animal {
    *   name;
-   * 
+   *
    *   constructor(name) {
    *     this.name = name;
    *   }
-   * 
-   *   bark() {
-   *     return "Woof!";
+   *
+   *   speak() {
+   *     return `${this.name} makes a sound.`;
    *   }
-   * 
-   *   static isDog(animal) {
-   *     return animal instanceof Dog;
+   *
+   *   static isAnimal(obj) {
+   *     return obj instanceof Animal;
    *   }
-   * 
-   *   static createDog(name) {
-   *     return new Dog(name);
+   *
+   *   static create(name) {
+   *     return new Animal(name);
    *   }
    * }
-   * 
-   * Reflect.getStaticMethods(Dog);// {'isDog', 'createDog'};
-   * @param {any} clazz Class.
-   * @return {Set<string>} Static method name list.
+   *
+   * Reflect.getStaticMethods(Animal); // Set {'isAnimal', 'create'}
+   * @param {any} clazz The class (constructor function) to inspect.
+   * @return {Set<string>} A set of static method names.
    */
   public static getStaticMethods(clazz: any): Set<string> {
     const methods = new Set<string>();
-    for(let obj = clazz; obj !== null && typeof obj.__proto__! === 'function'; obj = Object.getPrototypeOf(obj)) {
-      let names = Object.getOwnPropertyNames(obj).filter(prop => {
+    for (let obj = clazz; obj !== null && typeof Object.getPrototypeOf(obj) === 'function'; obj = Object.getPrototypeOf(obj)) {
+      const names = Object.getOwnPropertyNames(obj).filter(prop => {
         try {
           return typeof obj[prop] === 'function';
         } catch {}
         return false;
       });
-      names.forEach(i => methods.add(i));
+      names.forEach(methodName => methods.add(methodName));
     }
     return methods;
   }
 
   /**
-   * Find a method from an instance.
+   * Returns the names of all instance methods defined on an object's prototype chain.
+   * Includes the `constructor` method.
    * @example
    * import {Reflect} from 'nodejs-shared';
-   * 
-   * class Dog {
+   *
+   * class Animal {
    *   name;
-   * 
+   *
    *   constructor(name) {
    *     this.name = name;
    *   }
-   * 
-   *   bark() {
-   *     return "Woof!";
+   *
+   *   speak() {
+   *     return `${this.name} makes a sound.`;
    *   }
-   * 
-   *   static isDog(animal) {
-   *     return animal instanceof Dog;
-   *   }
-   * 
-   *   static createDog(name) {
-   *     return new Dog(name);
+   *
+   *   static isAnimal(obj) {
+   *     return obj instanceof Animal;
    *   }
    * }
-   * 
-   * Reflect.getMethods(new Dog);// {'constructor', 'bark'};
-   * @param {any} instance Class instance.
-   * @return {Set<string>} Instance method name list.
+   *
+   * Reflect.getMethods(new Animal('Dog')); // Set {'constructor', 'speak'}
+   * @param {any} instance The class instance to inspect.
+   * @return {Set<string>} A set of instance method names.
    */
   public static getMethods(instance: any): Set<string> {
     const methods = new Set<string>();
-    for(let obj = Object.getPrototypeOf(instance); obj !== null && obj.__proto__! !== null; obj = Object.getPrototypeOf(obj)) {
-      let names = Object.getOwnPropertyNames(obj)
-      names.forEach(i => methods.add(i));
+    for (let obj = Object.getPrototypeOf(instance); obj !== null && Object.getPrototypeOf(obj) !== null; obj = Object.getPrototypeOf(obj)) {
+      const names = Object.getOwnPropertyNames(obj);
+      names.forEach(methodName => methods.add(methodName));
     }
     return methods;
   }

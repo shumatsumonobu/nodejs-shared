@@ -5,22 +5,26 @@ const invalidUser = 'invaliduser';
 const validGroup = 'ec2-user';
 const invalidGroup = 'invalidgroup';
 
-describe('getUid', () => {
-  test('should return the UID for a valid username', () => {
-    expect(ProcessUtils.getUid(validUser)).toBe(1000);
+describe('ProcessUtils', () => {
+  // -- getUid ----------------------------------------------------------
+  describe('getUid', () => {
+    test('returns the UID for a valid username', () => {
+      expect(ProcessUtils.getUid(validUser)).toBe(1000);
+    });
+
+    test('throws for an invalid username', () => {
+      expect(() => ProcessUtils.getUid(invalidUser)).toThrow();
+    });
   });
 
-  test('should throw an error for an invalid username', () => {
-    expect(() => ProcessUtils.getUid(invalidUser)).toThrow();
-  });
-});
+  // -- getGid ----------------------------------------------------------
+  describe('getGid', () => {
+    test('returns the GID for a valid group name', () => {
+      expect(ProcessUtils.getGid(validGroup)).toBe(1000);
+    });
 
-describe('getGid', () => {
-  test('should return the GID for a valid group name', () => {
-    expect(ProcessUtils.getGid(validGroup)).toBe(1000);
-  });
-
-  test('should throw an error for an invalid group name', () => {
-    expect(() => ProcessUtils.getGid(invalidGroup)).toThrow();
+    test('throws for an invalid group name', () => {
+      expect(() => ProcessUtils.getGid(invalidGroup)).toThrow();
+    });
   });
 });

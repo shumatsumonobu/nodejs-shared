@@ -7,631 +7,551 @@ import {FileUtils} from '../dist/build.mjs';
 import octalToPermissions from './support/octalToPermissions.mjs';
 import loadEnvironmentVariables from './support/loadEnvironmentVariables.mjs';
 
-// Extract the directory portion of the URL.  This is the equivalent of __dirname in CommonJS.
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
-
-const inputsDir = `${__dirname}/inputs`;
+const fixturesDir = `${__dirname}/fixtures`;
 const outputsDir = `${__dirname}/outputs`;
 
 // Load environment variables from .env file before running tests.
 loadEnvironmentVariables();
 
-describe('basename', () => {
-  test('should get the base name of a file', () => {
-    expect(FileUtils.basename('/path/to/file.txt')).toBe('file');
-    expect(FileUtils.basename('/path/to/file.txt', true)).toBe('file.txt');
-  });
-});
+describe('FileUtils', () => {
+  describe('basename', () => {
+    test('returns file name without extension by default', () => {
+      expect(FileUtils.basename('/path/to/file.txt')).toBe('file');
+    });
 
-describe('changePermission', () => {
-  test('should change file permissions', () => {
-    const filePath = path.join(inputsDir, 'file.txt');
-    const mode = 0o777;
-    FileUtils.changePermission(filePath, mode);
-    expect(octalToPermissions(fs.statSync(filePath).mode)).toBe(octalToPermissions(mode)); // Check file mode (permissions)
-  });
-
-  test('should change permissions with default mode', () => {
-    const filePath = path.join(inputsDir, 'file.txt');
-    FileUtils.changePermission(filePath);
-    expect(octalToPermissions(fs.statSync(filePath).mode)).toBe(octalToPermissions(0o755)); // Check file mode (permissions)
-  });
-
-  test('should throw an error if chmodSync fails', () => {
-    const filePath = '/path/to/nonexistent/file.txt';
-    const mode = 0o777;
-    expect(() => FileUtils.changePermission(filePath, mode)).toThrow();
-  });
-});
-
-describe('changeOwner', () => {
-  test('should change owner and group', () => {
-    const filePath = path.join(inputsDir, 'file.txt');
-    const username = 'nginx';
-    const groupName = 'nginx';
-    const uid = 992;
-    const gid = 992;
-    FileUtils.changeOwner(filePath, username, groupName);
-
-    const stats = fs.statSync(filePath);
-    expect(stats.uid).toBe(uid);
-    expect(stats.gid).toBe(gid);
-  });
-
-  test('should change owner only, keeping the original group', () => {
-    const filePath = path.join(inputsDir, 'file2.txt');
-    const username = 'nginx';
-    const uid = 992;
-    const originalGid = 1000;
-    FileUtils.changeOwner(filePath, username);
-
-    const stats = fs.statSync(filePath);
-    // console.log('stats=', stats);
-    expect(stats.uid).toBe(uid);
-    expect(stats.gid).toBe(originalGid);
-  });
-
-  test('should throw an error if getting UID fails', () => {
-    const filePath = path.join(inputsDir, 'file.txt');
-    const username = 'nonexistentuser';
-    const groupName = 'nginx';
-    expect(() => FileUtils.changeOwner(filePath, username, groupName)).toThrow();
-  });
-
-  test('should throw an error if getting GID fails', () => {
-    const filePath = path.join(inputsDir, 'file.txt');
-    const username = 'nginx';
-    const groupName = 'nonexistentgroup';
-    expect(() => FileUtils.changeOwner(filePath, username, groupName)).toThrow();
-  });
-});
-
-describe('copy', () => {
-  const sourceFile = '/tmp/source.txt';
-  const sourceDir = '/tmp/source';
-  const destFile = '/tmp/dest.txt';
-  const destDir = '/tmp/dest';
-
-  // Create test file and directory before running tests.
-  beforeAll(() => {
-    fs.writeFileSync(sourceFile, 'Hello, world!');
-    fs.mkdirSync(sourceDir, {recursive: true});
-    fs.writeFileSync(path.join(sourceDir, 'file-in-dir.txt'), 'test file in dir content');
-  });
-
-  // Remove test file and directory after running tests.
-  afterAll(() => {
-    fs.unlinkSync(sourceFile);
-    fs.rmSync(sourceDir, {recursive: true, force: true});
-
-    // Remove destination file/directory as well
-    fs.rmSync(destFile, {force: true}); // If it's a file
-    fs.rmSync(destDir, {recursive: true, force: true}); // If it's a directory
-  });
-
-  test('should copy a file', () => {
-    FileUtils.copy(sourceFile, destFile);
-    expect(fs.existsSync(destFile)).toBe(true); // Check if the file exists
-  });
-
-  test('should copy a directory recursively', () => {
-    FileUtils.copy(sourceDir, destDir);
-    expect(fs.existsSync(destDir)).toBe(true); // Check if the directory exists
-    expect(fs.existsSync(path.join(destDir, 'file-in-dir.txt'))).toBe(true); // Check if the file exists
-  });
-});
-
-describe('deleteDirectory', () => {
-  const dirPath = '/tmp/test-directory'; // More descriptive path
-
-  beforeAll(() => {
-    // Create the test directory before tests.
-    fs.mkdirSync(dirPath, {recursive: true});
-  });
-
-  afterAll(() => {
-    // Clean up the test directory after all tests. Even if a test fails.
-    fs.rmSync(dirPath, {recursive: true, force: true});
-  });
-
-  test('should call rmSync with recursive and force options when deleting a directory', () => {
-    FileUtils.deleteDirectory(dirPath);
-    expect(fs.existsSync(dirPath)).toBe(false);
-  });
-});
-
-describe('deleteFile', () => {
-  const filePath = '/tmp/test-file.txt';
-
-  beforeAll(() => {
-    // Create the test file before tests run
-    fs.writeFileSync(filePath, 'Hello, world!');
-  });
-
-  afterAll(() => {
-    // Clean up the test file after tests complete, even if a test fails.
-    try{
-      fs.unlinkSync(filePath); // Ensure mockedFs is not used here because afterAll should interact with the real file system.
-    } catch(e){
-      // Ignore errors, the file might not exist if a test deleted it successfully.
-    }
-  });
-
-  test('should delete a file if it exists', () => {
-    FileUtils.deleteFile(filePath);
-    expect(fs.existsSync(filePath)).toBe(false);
-  });
-});
-
-describe('exists', () => {
-  const existingFilePath = '/tmp/existing-file.txt'; // Use a consistent path for easier cleanup
-  const nonExistingFilePath = '/path/to/non-existing-file.txt';
-
-  beforeAll(() => {
-    // Create a real file for the "exists" test
-    fs.writeFileSync(existingFilePath, 'Hello, world!');
-  });
-
-  afterAll(() => {
-    fs.unlinkSync(existingFilePath);
-  });
-
-  test('should return true if the file/directory exists', () => {
-    expect(FileUtils.exists(existingFilePath)).toBe(true);
-  });
-
-  test('should return false if the file/directory does not exist', () => {
-    expect(FileUtils.exists(nonExistingFilePath)).toBe(false);
-  });
-});
-
-describe('glob', () => {
-  const dirPath = '/tmp/test-glob-dir';
-  const files = ['file1.txt', 'file2.txt', 'subdir/file3.txt', 'subdir/file4.jpg'];
-
-  beforeAll(() => {
-    fs.mkdirSync(dirPath, {recursive: true});
-    files.forEach(file => {
-      const fullPath = path.join(dirPath, file);
-      fs.mkdirSync(path.dirname(fullPath), {recursive: true}); // Create subdirectories if necessary
-      fs.writeFileSync(fullPath, ''); // Create empty files
+    test('returns file name with extension when specified', () => {
+      expect(FileUtils.basename('/path/to/file.txt', true)).toBe('file.txt');
     });
   });
 
-  afterAll(() => {
-    fs.rmSync(dirPath, {recursive: true, force: true});
+  describe('changePermission', () => {
+    test('changes file permissions to the specified mode', () => {
+      const filePath = path.join(fixturesDir, 'placeholder.txt');
+      const mode = 0o777;
+      FileUtils.changePermission(filePath, mode);
+      expect(octalToPermissions(fs.statSync(filePath).mode)).toBe(octalToPermissions(mode));
+    });
+
+    test('uses default mode 0o755 when no mode is specified', () => {
+      const filePath = path.join(fixturesDir, 'placeholder.txt');
+      FileUtils.changePermission(filePath);
+      expect(octalToPermissions(fs.statSync(filePath).mode)).toBe(octalToPermissions(0o755));
+    });
+
+    test('throws an error for a nonexistent file', () => {
+      expect(() => FileUtils.changePermission('/path/to/nonexistent/file.txt', 0o777)).toThrow();
+    });
   });
 
-  test('should return an array of files matching the pattern', () => {
-    const pattern = `${dirPath}/**/*.txt`;
-    const expectedFiles = [
-      path.join(dirPath, 'file1.txt'),
-      path.join(dirPath, 'file2.txt'),
-      path.join(dirPath, 'subdir', 'file3.txt'),
-    ];
-    const actualFiles = FileUtils.glob(pattern);
-    expect(actualFiles.sort()).toEqual(expectedFiles.sort());
+  describe('changeOwner', () => {
+    test('changes both owner and group', () => {
+      const filePath = path.join(fixturesDir, 'placeholder.txt');
+      FileUtils.changeOwner(filePath, 'nginx', 'nginx');
+      const stats = fs.statSync(filePath);
+      expect(stats.uid).toBe(992);
+      expect(stats.gid).toBe(992);
+    });
+
+    test('changes owner only, preserving the original group', () => {
+      const filePath = path.join(fixturesDir, 'placeholder-alt.txt');
+      const originalGid = fs.statSync(filePath).gid;
+      FileUtils.changeOwner(filePath, 'nginx');
+      const stats = fs.statSync(filePath);
+      expect(stats.uid).toBe(992);
+      expect(stats.gid).toBe(originalGid);
+    });
+
+    test('throws an error for a nonexistent user', () => {
+      const filePath = path.join(fixturesDir, 'placeholder.txt');
+      expect(() => FileUtils.changeOwner(filePath, 'nonexistentuser', 'nginx')).toThrow();
+    });
+
+    test('throws an error for a nonexistent group', () => {
+      const filePath = path.join(fixturesDir, 'placeholder.txt');
+      expect(() => FileUtils.changeOwner(filePath, 'nginx', 'nonexistentgroup')).toThrow();
+    });
   });
 
-  test('should return an array of files matching the pattern (jpg)', () => {
-    const pattern = `${dirPath}/**/*.jpg`;
-    const expectedFiles = [path.join(dirPath, 'subdir', 'file4.jpg')];
-    const actualFiles = FileUtils.glob(pattern);
-    expect(actualFiles.sort()).toEqual(expectedFiles.sort());
+  describe('copy', () => {
+    const sourceFile = '/tmp/source.txt';
+    const sourceDir = '/tmp/source';
+    const destFile = '/tmp/dest.txt';
+    const destDir = '/tmp/dest';
+
+    beforeAll(() => {
+      fs.writeFileSync(sourceFile, 'Hello, world!');
+      fs.mkdirSync(sourceDir, {recursive: true});
+      fs.writeFileSync(path.join(sourceDir, 'file-in-dir.txt'), 'test content');
+    });
+
+    afterAll(() => {
+      fs.unlinkSync(sourceFile);
+      fs.rmSync(sourceDir, {recursive: true, force: true});
+      fs.rmSync(destFile, {force: true});
+      fs.rmSync(destDir, {recursive: true, force: true});
+    });
+
+    test('copies a file', () => {
+      FileUtils.copy(sourceFile, destFile);
+      expect(fs.existsSync(destFile)).toBe(true);
+    });
+
+    test('copies a directory recursively', () => {
+      FileUtils.copy(sourceDir, destDir);
+      expect(fs.existsSync(destDir)).toBe(true);
+      expect(fs.existsSync(path.join(destDir, 'file-in-dir.txt'))).toBe(true);
+    });
   });
 
-  test('should return an empty array if no files match', () => {
-    const pattern = `${dirPath}/**/*.pdf`;
-    const actualFiles = FileUtils.glob(pattern);
-    expect(actualFiles).toEqual([]);
-  });
-});
+  describe('deleteDirectory', () => {
+    const dirPath = '/tmp/test-delete-directory';
 
-describe('getExtension', () => {
-  test('should return the file extension for a file with an extension', () => {
-    expect(FileUtils.getExtension('file.txt')).toBe('txt');
-    expect(FileUtils.getExtension('/path/to/another.file.js')).toBe('js');
-  });
+    beforeAll(() => {
+      fs.mkdirSync(dirPath, {recursive: true});
+    });
 
-  test('should return undefined for a file with no extension', () => {
-    expect(FileUtils.getExtension('file')).toBeUndefined();
-    expect(FileUtils.getExtension('/path/to/file')).toBeUndefined();
-  });
-
-  test('should return undefined for a file starting with a dot', () => {
-      expect(FileUtils.getExtension('.gitignore')).toBeUndefined();
-  });
-});
-
-describe('getFilemtime', () => {
-  const filePath = '/tmp/test-file-for-mtime.txt'; 
-
-  // Create a file and set modification time before tests
-  beforeAll(() => {
-    fs.writeFileSync(filePath, 'Hello, world!');
-    const targetTime = moment('2024-05-06T18:00:00.000Z').toDate();
-    // Set atime to targetTime as well
-    fs.utimesSync(filePath, targetTime, targetTime); 
-  });
-
-  afterAll(() => {
-    fs.unlinkSync(filePath);
-  });
-
-  test('should return the correct file modification time', () => {
-    const expectedUnixTime = moment('2024-05-06T18:00:00.000Z').unix();
-    const actualUnixTime = FileUtils.getFilemtime(filePath);
-    expect(actualUnixTime).toBe(expectedUnixTime);
-  });
-
-  // Test for statSync failure - still needs a mock
-  test('should throw an error if statSync fails', () => {
-    // Mock for a different file path to force an error
-    const errorFilePath = '/path/to/non-existing-file.txt'; 
-    expect(() => FileUtils.getFilemtime(errorFilePath)).toThrow();
-  });
-});
-
-describe('getTmpDirectory', () => {
-  const originalTmpDir = process.env.TMPDIR;
-
-  afterEach(() => {
-    // Restore the original TMPDIR environment variable after each test
-    process.env.TMPDIR = originalTmpDir;
-  });
-
-  test('should return TMPDIR environment variable if set', () => {
-    const expectedTmpDir = '/custom/tmp/dir';
-    process.env.TMPDIR = expectedTmpDir;
-    const tmpDir = FileUtils.getTmpDirectory();
-    expect(tmpDir).toBe(expectedTmpDir);
-  });
-
-  test('should return os.tmpdir() if TMPDIR is not set', () => {
-    delete process.env.TMPDIR; // Ensure TMPDIR is not set
-    const expectedTmpDir = os.tmpdir();
-    const tmpDir = FileUtils.getTmpDirectory();
-    expect(tmpDir).toBe(expectedTmpDir);
-  });
-
-  test('should remove trailing slashes from the returned path', () => {
-    process.env.TMPDIR = '/custom/tmp/dir';
-    const tmpDir = FileUtils.getTmpDirectory();
-    expect(tmpDir).toBe('/custom/tmp/dir');
-  });
-});
-
-describe('getTmpPath', () => {
-  test('should return a temporary file path with a random name', () => {
-    const tmpPath = FileUtils.getTmpPath();
-
-    // Check if the path starts with /tmp or /var/tmp.
-    expect(tmpPath).toMatch(/^\/(tmp|var\/tmp)\/[a-z0-9]+$/);
-  });
-
-  test('should return a temporary file path with the specified extension', () => {
-    const tmpPath = FileUtils.getTmpPath('txt');
-
-    // Check if the path starts with /tmp or /var/tmp and ends with .txt.
-    expect(tmpPath).toMatch(/^\/(tmp|var\/tmp)\/[a-z0-9]+\.txt$/); 
-  });
-});
-
-describe('isBase64', () => {
-  test('should return true for valid base64 strings', () => {
-    expect(FileUtils.isBase64('SGVsbG8gd29ybGQh')).toBe(true); // "Hello world!" in base64
-    expect(FileUtils.isBase64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAWcAAAAFElDQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')).toBe(true); // A 1x1 transparent PNG image in base64
-  });
-
-  test('should return false for invalid base64 strings', () => {
-    expect(FileUtils.isBase64('This is not base64')).toBe(false);
-    expect(FileUtils.isBase64('iVBORw0KGgoAAAANSUhEU')).toBe(false); // Incomplete base64 string
-  });
-});
-
-describe('isDirectory', () => {
-  const dirPath = '/tmp/test-dir-for-is-directory';
-  const filePath = path.join(dirPath, 'test-file.txt');
-
-  beforeAll(() => {
-    // Create the test directory and file
-    fs.mkdirSync(dirPath);
-    fs.writeFileSync(filePath, 'Hello, world!');
-  });
-
-  afterAll(() => {
-    // Remove the test directory and file
-    fs.rmSync(dirPath, { recursive: true, force: true });
-  });
-
-  test('should return true for a directory', () => {
-    expect(FileUtils.isDirectory(dirPath)).toBe(true);
-  });
-
-  test('should return false for a file', () => {
-    expect(FileUtils.isDirectory(filePath)).toBe(false);
-  });
-
-  test('should throw an error if the path does not exist', () => {
-    const nonExistingPath = '/path/to/non-existing-directory';
-    expect(() => FileUtils.isDirectory(nonExistingPath)).toThrow();
-  });
-});
-
-describe('isFile', () => {
-  const dirPath = '/tmp/test-dir-for-is-file';
-  const filePath = path.join(dirPath, 'test-file.txt');
-
-  beforeAll(() => {
-    // Create the test directory and file
-    fs.mkdirSync(dirPath);
-    fs.writeFileSync(filePath, 'Hello, world!');
-  });
-
-  afterAll(() => {
-    // Remove the test directory and file
-    fs.rmSync(dirPath, { recursive: true, force: true });
-  });
-
-  test('should return true for a file', () => {
-    expect(FileUtils.isFile(filePath)).toBe(true);
-  });
-
-  test('should return false for a directory', () => {
-    expect(FileUtils.isFile(dirPath)).toBe(false);
-  });
-
-  test('should return false if statSync throws an error', () => {
-    const nonExistingPath = '/path/to/non-existing-file.txt';
-    expect(FileUtils.isFile(nonExistingPath)).toBe(false);
-  });
-});
-
-describe('isPath', () => {
-  test('should return true for valid paths', () => {
-    expect(FileUtils.isPath('/path/to/file.txt')).toBe(true);
-    expect(FileUtils.isPath('relative/path/to/file.txt')).toBe(true);
-    expect(FileUtils.isPath('file.txt')).toBe(true);
-    expect(FileUtils.isPath('./file.txt')).toBe(true);
-    expect(FileUtils.isPath('../file.txt')).toBe(true);
-    // expect(FileUtils.isPath('C:\\path\\to\\file.txt')).toBe(true); // Windows path
-    expect(FileUtils.isPath('~/file.txt')).toBe(true); // Unix home directory
-  });
-
-  test('should return false for invalid paths', () => {
-    expect(FileUtils.isPath('')).toBe(false); // Empty string
-    expect(FileUtils.isPath(' ')).toBe(false); // Whitespace only
-    expect(FileUtils.isPath('path/to/file*.txt')).toBe(false); // Wildcard character
-    expect(FileUtils.isPath('path/to/file?.txt')).toBe(false); // Question mark
-    expect(FileUtils.isPath('path/to/file<*.txt')).toBe(false); // Less than
-    expect(FileUtils.isPath('path/to/file>.txt')).toBe(false); // Greater than
-    expect(FileUtils.isPath('path/to/file:"*.txt')).toBe(false); // Double quote
-    expect(FileUtils.isPath('path/to/file|*.txt')).toBe(false); // Pipe
-    expect(FileUtils.isPath('path/to/file?*.txt')).toBe(false); // Question mark
-    expect(FileUtils.isPath('path/to/file\0.txt')).toBe(false); // Null character
-    expect(FileUtils.isPath(123)).toBe(false); // Not a string (TypeScript type cast for testing purposes)
-  });
-});
-
-describe('makeDirectory', () => {
-  const dirPath = '/tmp/test-directory';
-
-  afterEach(() => {
-    // Clean up the test directory after each test
-    // Using the real fs module here to ensure cleanup happens even if tests fail
-    if (fs.existsSync(dirPath))
+    afterAll(() => {
       fs.rmSync(dirPath, {recursive: true, force: true});
+    });
+
+    test('removes the directory', () => {
+      FileUtils.deleteDirectory(dirPath);
+      expect(fs.existsSync(dirPath)).toBe(false);
+    });
   });
 
-  test('should create a directory with default permissions', () => {
-    FileUtils.makeDirectory(dirPath);
-    expect(fs.existsSync(dirPath)).toBe(true); // Check if the directory exists
-    expect(octalToPermissions(fs.statSync(dirPath).mode)).toBe(octalToPermissions(0o755)); // Check file mode (permissions)
+  describe('deleteFile', () => {
+    const filePath = '/tmp/test-delete-file.txt';
+
+    beforeAll(() => {
+      fs.writeFileSync(filePath, 'Hello, world!');
+    });
+
+    afterAll(() => {
+      try { fs.unlinkSync(filePath); } catch {}
+    });
+
+    test('removes the file', () => {
+      FileUtils.deleteFile(filePath);
+      expect(fs.existsSync(filePath)).toBe(false);
+    });
   });
 
-  test('should create a directory with custom permissions', () => {
-    const customMode = 0o700;
-    FileUtils.makeDirectory(dirPath, {mode: customMode});
-    expect(fs.existsSync(dirPath)).toBe(true); // Check if the directory exists
-    expect(octalToPermissions(fs.statSync(dirPath).mode)).toBe(octalToPermissions(customMode)); // Check file mode (permissions)
+  describe('exists', () => {
+    const existingFile = '/tmp/test-exists-file.txt';
+
+    beforeAll(() => {
+      fs.writeFileSync(existingFile, 'Hello, world!');
+    });
+
+    afterAll(() => {
+      fs.unlinkSync(existingFile);
+    });
+
+    test('returns true when the file exists', () => {
+      expect(FileUtils.exists(existingFile)).toBe(true);
+    });
+
+    test('returns false when the file does not exist', () => {
+      expect(FileUtils.exists('/path/to/nonexistent-file.txt')).toBe(false);
+    });
   });
 
-  test('should create a directory with owner information', () => {
-    const username = 'nginx';
-    const groupName = 'nginx';
-    const uid = 992;
-    const gid = 992;
-    FileUtils.makeDirectory(dirPath, {owner: {username, groupName}});
-    expect(fs.existsSync(dirPath)).toBe(true); // Check if the directory exists
-    const stats = fs.statSync(dirPath);
-    expect(stats.uid).toBe(uid);
-    expect(stats.gid).toBe(gid);
-  });
-});
+  describe('getExtension', () => {
+    test('returns the file extension', () => {
+      expect(FileUtils.getExtension('file.txt')).toBe('txt');
+      expect(FileUtils.getExtension('/path/to/another.file.js')).toBe('js');
+    });
 
-describe('makeTmpDirectory', () => {
-  let createdTmpDir;
+    test('returns undefined for a file without an extension', () => {
+      expect(FileUtils.getExtension('file')).toBeUndefined();
+      expect(FileUtils.getExtension('/path/to/file')).toBeUndefined();
+    });
 
-  afterEach(() => {
-    // Clean up the created temporary directory after each test
-    if (createdTmpDir && fs.existsSync(createdTmpDir))
-      fs.rmSync(createdTmpDir, {recursive: true, force: true});
+    test('returns undefined for a dotfile', () => {
+      expect(FileUtils.getExtension('.gitignore')).toBeUndefined();
+    });
   });
 
-  test('should create a temporary directory with a unique name', () => {
-    createdTmpDir = FileUtils.makeTmpDirectory();
-    expect(createdTmpDir).toMatch(/^\/(tmp|var\/tmp)\/[a-z0-9]+$/); // Starts with /tmp or /var/tmp
-    expect(fs.existsSync(createdTmpDir)).toBe(true);
-  });
+  describe('getFilemtime', () => {
+    const filePath = '/tmp/test-file-mtime.txt';
 
-  test('should create a temporary directory with custom permissions', () => {
-    const customMode = 0o700;
-    createdTmpDir = FileUtils.makeTmpDirectory({mode: customMode});
-    expect(fs.existsSync(createdTmpDir)).toBe(true); // Check if the directory exists
-    expect(octalToPermissions(fs.statSync(createdTmpDir).mode)).toBe(octalToPermissions(customMode)); // Check file mode (permissions)
-  });
+    beforeAll(() => {
+      fs.writeFileSync(filePath, 'Hello, world!');
+      const targetTime = moment('2024-05-06T18:00:00.000Z').toDate();
+      fs.utimesSync(filePath, targetTime, targetTime);
+    });
 
-  test('should create a temporary directory with owner information', () => {
-    const username = 'nginx';
-    const groupName = 'nginx';
-    const uid = 992;
-    const gid = 992;
-    createdTmpDir = FileUtils.makeTmpDirectory({owner: {username, groupName}});
-    expect(fs.existsSync(createdTmpDir)).toBe(true); // Check if the directory exists
-    const stats = fs.statSync(createdTmpDir);
-    expect(stats.uid).toBe(uid);
-    expect(stats.gid).toBe(gid);
-  });
-});
-
-describe('readAsBase64', () => {
-  const filePath = '/tmp/test-file-for-base64.txt';
-  const content = 'Hello, world!';
-  beforeAll(() => {
-    fs.writeFileSync(filePath, content);
-  });
-
-  afterAll(() => {
-    fs.unlinkSync(filePath);
-  });
-
-  test('should read the file content as a base64 string', () => {
-    const base64 = FileUtils.readAsBase64(filePath);
-    expect(base64).toBe(Buffer.from(content).toString('base64'));
-  });
-});
-
-describe('readAsDataUrl', () => {
-  const filePath = '/tmp/test-file-for-dataurl.txt';
-  const content = 'Hello, world!';
-
-  beforeAll(() => {
-    fs.writeFileSync(filePath, content);
-  });
-
-  afterAll(() => {
-    fs.unlinkSync(filePath);
-  });
-
-  test('should read the file content as a data URL', () => {
-    const dataUrl = FileUtils.readAsDataUrl(filePath);
-    expect(dataUrl).toBe(`data:text/plain;base64,${Buffer.from(content).toString('base64')}`);
-  });
-
-  test('should handle svg files correctly', () => {
-    const svgContent = '<svg></svg>';
-    const svgFilePath = '/tmp/test.svg';
-    fs.writeFileSync(svgFilePath, svgContent);
-    const dataUrl = FileUtils.readAsDataUrl(svgFilePath);
-    expect(dataUrl).toBe(`data:image/svg+xml;utf8,%3Csvg%3E%3C%2Fsvg%3E`);
-    fs.unlinkSync(svgFilePath);
-  });
-});
-
-describe('readAsJson', () => {
-  const filePath = '/tmp/test-file-for-json.json';
-  const content = {message: 'Hello, world!'};
-
-  beforeAll(() => {
-    fs.writeFileSync(filePath, JSON.stringify(content));
-  });
-
-  afterAll(() => {
-    fs.unlinkSync(filePath);
-  });
-
-  test('should read and parse the JSON file content', () => {
-    const jsonObject = FileUtils.readAsJson(filePath);
-    expect(jsonObject).toEqual(content);
-  });
-});
-
-describe('readAsString', () => {
-  const filePath = '/tmp/test-file-for-string.txt';
-  const content = 'Hello, world!';
-
-  beforeAll(() => {
-    fs.writeFileSync(filePath, content);
-  });
-
-  afterAll(() => {
-    fs.unlinkSync(filePath);
-  });
-
-  test('should read the file content as a string', () => {
-    const stringContent = FileUtils.readAsString(filePath);
-    expect(stringContent).toBe(content);
-  });
-});
-
-describe('rename', () => {
-  const oldFilePath = '/tmp/test-file-old.txt';
-  const newFilePath = '/tmp/test-file-new.txt';
-
-  beforeEach(() => {
-    // Create the test file before each test
-    fs.writeFileSync(oldFilePath, 'Hello, world!');
-  });
-
-  afterEach(() => {
-    // Clean up the test files after each test
-    if (fs.existsSync(oldFilePath))
-      fs.unlinkSync(oldFilePath);
-    if (fs.existsSync(newFilePath))
-      fs.unlinkSync(newFilePath);
-  });
-
-  test('should rename the file', () => {
-    FileUtils.rename(oldFilePath, newFilePath);
-    expect(fs.existsSync(oldFilePath)).toBe(false);
-    expect(fs.existsSync(newFilePath)).toBe(true);
-  });
-});
-
-describe('write', () => {
-  const filePath = '/tmp/test-file-for-write.txt';
-  const content = 'Hello, world!';
-  const buffer = Buffer.from(content);
-
-  afterEach(() => {
-    // Clean up the test file after each test
-    if (fs.existsSync(filePath))
+    afterAll(() => {
       fs.unlinkSync(filePath);
+    });
+
+    test('returns the file modification time as a Unix timestamp', () => {
+      const expected = moment('2024-05-06T18:00:00.000Z').unix();
+      expect(FileUtils.getFilemtime(filePath)).toBe(expected);
+    });
+
+    test('throws an error for a nonexistent file', () => {
+      expect(() => FileUtils.getFilemtime('/path/to/nonexistent-file.txt')).toThrow();
+    });
   });
 
-  test('should write a string to a file with default permissions', () => {
-    FileUtils.write(filePath, content);
-    expect(fs.readFileSync(filePath, 'utf-8')).toBe(content);
+  describe('getTmpDirectory', () => {
+    const originalTmpDir = process.env.TMPDIR;
+
+    afterEach(() => {
+      process.env.TMPDIR = originalTmpDir;
+    });
+
+    test('returns the TMPDIR environment variable when set', () => {
+      process.env.TMPDIR = '/custom/tmp/dir';
+      expect(FileUtils.getTmpDirectory()).toBe('/custom/tmp/dir');
+    });
+
+    test('falls back to os.tmpdir() when TMPDIR is not set', () => {
+      delete process.env.TMPDIR;
+      expect(FileUtils.getTmpDirectory()).toBe(os.tmpdir());
+    });
+
+    test('removes trailing slashes from the path', () => {
+      process.env.TMPDIR = '/custom/tmp/dir/';
+      expect(FileUtils.getTmpDirectory()).toBe('/custom/tmp/dir');
+    });
   });
 
-  test('should write a Buffer to a file with default permissions', () => {
-    FileUtils.write(filePath, buffer);
-    expect(fs.readFileSync(filePath)).toEqual(buffer); // Compare Buffers directly
+  describe('getTmpPath', () => {
+    test('returns a temporary file path with a random name', () => {
+      expect(FileUtils.getTmpPath()).toMatch(/^\/(tmp|var\/tmp)\/[a-z0-9]+$/);
+    });
+
+    test('appends the specified extension', () => {
+      expect(FileUtils.getTmpPath('txt')).toMatch(/^\/(tmp|var\/tmp)\/[a-z0-9]+\.txt$/);
+    });
   });
 
-  test('should write to a file with custom permissions', () => {
-    const customMode = 0o644;
-    FileUtils.write(filePath, content, {mode: customMode});
-    expect(octalToPermissions(fs.statSync(filePath).mode)).toBe(octalToPermissions(customMode)); // Check file mode (permissions)
+  describe('glob', () => {
+    const dirPath = '/tmp/test-glob-dir';
+
+    beforeAll(() => {
+      fs.mkdirSync(dirPath, {recursive: true});
+      ['file1.txt', 'file2.txt', 'subdir/file3.txt', 'subdir/file4.jpg'].forEach(file => {
+        const fullPath = path.join(dirPath, file);
+        fs.mkdirSync(path.dirname(fullPath), {recursive: true});
+        fs.writeFileSync(fullPath, '');
+      });
+    });
+
+    afterAll(() => {
+      fs.rmSync(dirPath, {recursive: true, force: true});
+    });
+
+    test('returns files matching a glob pattern', () => {
+      const expected = [
+        path.join(dirPath, 'file1.txt'),
+        path.join(dirPath, 'file2.txt'),
+        path.join(dirPath, 'subdir', 'file3.txt'),
+      ];
+      expect(FileUtils.glob(`${dirPath}/**/*.txt`).sort()).toEqual(expected.sort());
+    });
+
+    test('matches specific file types', () => {
+      const expected = [path.join(dirPath, 'subdir', 'file4.jpg')];
+      expect(FileUtils.glob(`${dirPath}/**/*.jpg`)).toEqual(expected);
+    });
+
+    test('returns an empty array when no files match', () => {
+      expect(FileUtils.glob(`${dirPath}/**/*.pdf`)).toEqual([]);
+    });
+
+    test('supports cwd option for relative patterns', () => {
+      const results = FileUtils.glob('**/*.txt', {cwd: dirPath});
+      expect(results.sort()).toEqual(['file1.txt', 'file2.txt', 'subdir/file3.txt'].sort());
+    });
+
+    test('supports ignore option to exclude patterns', () => {
+      const results = FileUtils.glob(`${dirPath}/**/*.txt`, {ignore: [`${dirPath}/subdir/**`]});
+      expect(results.sort()).toEqual([
+        path.join(dirPath, 'file1.txt'),
+        path.join(dirPath, 'file2.txt'),
+      ].sort());
+    });
   });
 
-  test('should write to a file with owner information', () => {
-    const username = 'nginx';
-    const groupName = 'nginx';
-    const uid = 992;
-    const gid = 992;
-    FileUtils.write(filePath, content, {owner: {username, groupName}});
-    const stats = fs.statSync(filePath);
-    expect(stats.uid).toBe(uid);
-    expect(stats.gid).toBe(gid);
+  describe('isBase64', () => {
+    test('returns true for valid base64 strings', () => {
+      expect(FileUtils.isBase64('SGVsbG8gd29ybGQh')).toBe(true);
+      expect(FileUtils.isBase64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAWcAAAAFElDQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')).toBe(true);
+    });
+
+    test('returns false for invalid base64 strings', () => {
+      expect(FileUtils.isBase64('This is not base64')).toBe(false);
+      expect(FileUtils.isBase64('iVBORw0KGgoAAAANSUhEU')).toBe(false);
+    });
   });
 
-  test('should create the directory if it does not exist', () => {
-    const newFilePath = '/tmp/new-dir/test-file.txt';
-    FileUtils.write(newFilePath, content);
-    expect(fs.existsSync(newFilePath)).toBe(true);
+  describe('isDirectory', () => {
+    const dirPath = '/tmp/test-is-directory';
+    const filePath = path.join(dirPath, 'test-file.txt');
 
-    // Clean up the newly created directory.
-    fs.rmSync('/tmp/new-dir', {recursive: true, force: true});
+    beforeAll(() => {
+      fs.mkdirSync(dirPath);
+      fs.writeFileSync(filePath, 'Hello, world!');
+    });
+
+    afterAll(() => {
+      fs.rmSync(dirPath, {recursive: true, force: true});
+    });
+
+    test('returns true for a directory', () => {
+      expect(FileUtils.isDirectory(dirPath)).toBe(true);
+    });
+
+    test('returns false for a file', () => {
+      expect(FileUtils.isDirectory(filePath)).toBe(false);
+    });
+
+    test('throws an error for a nonexistent path', () => {
+      expect(() => FileUtils.isDirectory('/path/to/nonexistent')).toThrow();
+    });
+  });
+
+  describe('isFile', () => {
+    const dirPath = '/tmp/test-is-file';
+    const filePath = path.join(dirPath, 'test-file.txt');
+
+    beforeAll(() => {
+      fs.mkdirSync(dirPath);
+      fs.writeFileSync(filePath, 'Hello, world!');
+    });
+
+    afterAll(() => {
+      fs.rmSync(dirPath, {recursive: true, force: true});
+    });
+
+    test('returns true for a file', () => {
+      expect(FileUtils.isFile(filePath)).toBe(true);
+    });
+
+    test('returns false for a directory', () => {
+      expect(FileUtils.isFile(dirPath)).toBe(false);
+    });
+
+    test('returns false for a nonexistent path', () => {
+      expect(FileUtils.isFile('/path/to/nonexistent-file.txt')).toBe(false);
+    });
+  });
+
+  describe('isPath', () => {
+    test('returns true for valid file paths', () => {
+      expect(FileUtils.isPath('/path/to/file.txt')).toBe(true);
+      expect(FileUtils.isPath('relative/path/to/file.txt')).toBe(true);
+      expect(FileUtils.isPath('file.txt')).toBe(true);
+      expect(FileUtils.isPath('./file.txt')).toBe(true);
+      expect(FileUtils.isPath('../file.txt')).toBe(true);
+      expect(FileUtils.isPath('~/file.txt')).toBe(true);
+    });
+
+    test('returns false for invalid paths', () => {
+      expect(FileUtils.isPath('')).toBe(false);
+      expect(FileUtils.isPath(' ')).toBe(false);
+      expect(FileUtils.isPath('path/to/file*.txt')).toBe(false);
+      expect(FileUtils.isPath('path/to/file?.txt')).toBe(false);
+      expect(FileUtils.isPath('path/to/file<.txt')).toBe(false);
+      expect(FileUtils.isPath('path/to/file>.txt')).toBe(false);
+      expect(FileUtils.isPath('path/to/file|.txt')).toBe(false);
+      expect(FileUtils.isPath('path/to/file\0.txt')).toBe(false);
+      expect(FileUtils.isPath(123)).toBe(false);
+    });
+  });
+
+  describe('makeDirectory', () => {
+    const dirPath = '/tmp/test-make-directory';
+
+    afterEach(() => {
+      if (fs.existsSync(dirPath))
+        fs.rmSync(dirPath, {recursive: true, force: true});
+    });
+
+    test('creates a directory with default permissions (0o755)', () => {
+      FileUtils.makeDirectory(dirPath);
+      expect(fs.existsSync(dirPath)).toBe(true);
+      expect(octalToPermissions(fs.statSync(dirPath).mode)).toBe(octalToPermissions(0o755));
+    });
+
+    test('creates a directory with custom permissions', () => {
+      FileUtils.makeDirectory(dirPath, {mode: 0o700});
+      expect(fs.existsSync(dirPath)).toBe(true);
+      expect(octalToPermissions(fs.statSync(dirPath).mode)).toBe(octalToPermissions(0o700));
+    });
+
+    test('creates a directory with specified owner and group', () => {
+      FileUtils.makeDirectory(dirPath, {owner: {username: 'nginx', groupName: 'nginx'}});
+      expect(fs.existsSync(dirPath)).toBe(true);
+      const stats = fs.statSync(dirPath);
+      expect(stats.uid).toBe(992);
+      expect(stats.gid).toBe(992);
+    });
+  });
+
+  describe('makeTmpDirectory', () => {
+    let createdTmpDir;
+
+    afterEach(() => {
+      if (createdTmpDir && fs.existsSync(createdTmpDir))
+        fs.rmSync(createdTmpDir, {recursive: true, force: true});
+    });
+
+    test('creates a temporary directory with a unique name', () => {
+      createdTmpDir = FileUtils.makeTmpDirectory();
+      expect(createdTmpDir).toMatch(/^\/(tmp|var\/tmp)\/[a-z0-9]+$/);
+      expect(fs.existsSync(createdTmpDir)).toBe(true);
+    });
+
+    test('creates a temporary directory with custom permissions', () => {
+      createdTmpDir = FileUtils.makeTmpDirectory({mode: 0o700});
+      expect(fs.existsSync(createdTmpDir)).toBe(true);
+      expect(octalToPermissions(fs.statSync(createdTmpDir).mode)).toBe(octalToPermissions(0o700));
+    });
+
+    test('creates a temporary directory with specified owner and group', () => {
+      createdTmpDir = FileUtils.makeTmpDirectory({owner: {username: 'nginx', groupName: 'nginx'}});
+      expect(fs.existsSync(createdTmpDir)).toBe(true);
+      const stats = fs.statSync(createdTmpDir);
+      expect(stats.uid).toBe(992);
+      expect(stats.gid).toBe(992);
+    });
+  });
+
+  describe('readAsBase64', () => {
+    const filePath = '/tmp/test-read-base64.txt';
+
+    beforeAll(() => {
+      fs.writeFileSync(filePath, 'Hello, world!');
+    });
+
+    afterAll(() => {
+      fs.unlinkSync(filePath);
+    });
+
+    test('reads the file content as a base64 string', () => {
+      expect(FileUtils.readAsBase64(filePath)).toBe(Buffer.from('Hello, world!').toString('base64'));
+    });
+  });
+
+  describe('readAsDataUrl', () => {
+    const filePath = '/tmp/test-read-dataurl.txt';
+
+    beforeAll(() => {
+      fs.writeFileSync(filePath, 'Hello, world!');
+    });
+
+    afterAll(() => {
+      fs.unlinkSync(filePath);
+    });
+
+    test('returns a base64 data URL for a text file', () => {
+      const dataUrl = FileUtils.readAsDataUrl(filePath);
+      expect(dataUrl).toBe(`data:text/plain;base64,${Buffer.from('Hello, world!').toString('base64')}`);
+    });
+
+    test('returns a URI-encoded data URL for SVG files', () => {
+      const svgPath = '/tmp/test-read-dataurl.svg';
+      fs.writeFileSync(svgPath, '<svg></svg>');
+      const dataUrl = FileUtils.readAsDataUrl(svgPath);
+      expect(dataUrl).toBe('data:image/svg+xml;utf8,%3Csvg%3E%3C%2Fsvg%3E');
+      fs.unlinkSync(svgPath);
+    });
+  });
+
+  describe('readAsJson', () => {
+    const filePath = '/tmp/test-read-json.json';
+    const content = {message: 'Hello, world!'};
+
+    beforeAll(() => {
+      fs.writeFileSync(filePath, JSON.stringify(content));
+    });
+
+    afterAll(() => {
+      fs.unlinkSync(filePath);
+    });
+
+    test('parses and returns the JSON file content', () => {
+      expect(FileUtils.readAsJson(filePath)).toEqual(content);
+    });
+  });
+
+  describe('readAsString', () => {
+    const filePath = '/tmp/test-read-string.txt';
+
+    beforeAll(() => {
+      fs.writeFileSync(filePath, 'Hello, world!');
+    });
+
+    afterAll(() => {
+      fs.unlinkSync(filePath);
+    });
+
+    test('returns the file content as a string', () => {
+      expect(FileUtils.readAsString(filePath)).toBe('Hello, world!');
+    });
+  });
+
+  describe('rename', () => {
+    const oldPath = '/tmp/test-rename-old.txt';
+    const newPath = '/tmp/test-rename-new.txt';
+
+    beforeEach(() => {
+      fs.writeFileSync(oldPath, 'Hello, world!');
+    });
+
+    afterEach(() => {
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      if (fs.existsSync(newPath)) fs.unlinkSync(newPath);
+    });
+
+    test('renames the file', () => {
+      FileUtils.rename(oldPath, newPath);
+      expect(fs.existsSync(oldPath)).toBe(false);
+      expect(fs.existsSync(newPath)).toBe(true);
+    });
+  });
+
+  describe('write', () => {
+    const filePath = '/tmp/test-write-file.txt';
+
+    afterEach(() => {
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    });
+
+    test('writes a string to a file', () => {
+      FileUtils.write(filePath, 'Hello, world!');
+      expect(fs.readFileSync(filePath, 'utf-8')).toBe('Hello, world!');
+    });
+
+    test('writes a Buffer to a file', () => {
+      const buffer = Buffer.from('Hello, world!');
+      FileUtils.write(filePath, buffer);
+      expect(fs.readFileSync(filePath)).toEqual(buffer);
+    });
+
+    test('writes with custom permissions', () => {
+      FileUtils.write(filePath, 'content', {mode: 0o644});
+      expect(octalToPermissions(fs.statSync(filePath).mode)).toBe(octalToPermissions(0o644));
+    });
+
+    test('writes with specified owner and group', () => {
+      FileUtils.write(filePath, 'content', {owner: {username: 'nginx', groupName: 'nginx'}});
+      const stats = fs.statSync(filePath);
+      expect(stats.uid).toBe(992);
+      expect(stats.gid).toBe(992);
+    });
+
+    test('creates parent directories if they do not exist', () => {
+      const nestedPath = '/tmp/test-write-nested/test-file.txt';
+      FileUtils.write(nestedPath, 'content');
+      expect(fs.existsSync(nestedPath)).toBe(true);
+      fs.rmSync('/tmp/test-write-nested', {recursive: true, force: true});
+    });
   });
 });

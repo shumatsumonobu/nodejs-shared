@@ -7,37 +7,46 @@ import builtins from 'builtin-modules'
 import pkg from './package.json' assert {type: "json"};
 
 export default {
+  // Exclude Node.js built-ins and sharp (sharp uses native binaries that cannot be bundled).
   external: [
     ...builtins,
     'sharp',
   ],
+
   input: './src/index.ts',
+
   plugins: [
+    // Compile TypeScript and emit declaration files to the directory specified in tsconfig.
     typescript({
       tsconfigDefaults: {compilerOptions: {}},
       tsconfig: 'tsconfig.json',
       tsconfigOverride: {compilerOptions: {}},
-      useTsconfigDeclarationDir: true
+      useTsconfigDeclarationDir: true,
     }),
+
+    // Minify output.
     terser(),
+
+    // Allow importing JSON files.
     json(),
+
+    // Convert CommonJS dependencies to ES modules.
     commonjs(),
+
+    // Resolve node_modules imports.
     nodeResolve({
       mainFields: ['module', 'main'],
-      // preferBuiltins: false
-    })
+    }),
   ],
+
+  // Output both ESM and CJS formats, using paths from package.json.
   output: [
     {
       format: 'esm',
-      file: pkg.module
+      file: pkg.module,
     }, {
       format: 'cjs',
-      file: pkg.main
-    }
+      file: pkg.main,
+    },
   ],
-  watch: {
-    exclude: 'node_modules/**',
-    include: 'src/**'
-  }
 }

@@ -1,56 +1,54 @@
 /**
- * Represents the result of browser information retrieval.
+ * Represents the result of parsing a user agent string.
  * @interface
  */
 export interface BrowserInfoResult {
     /**
-     * The platform of the browser (e.g., "Win32", "Linux", "MacIntel").
-     * @type {string}
+     * The platform type (e.g., "desktop", "mobile", "tablet").
      */
     platform: string;
     /**
-     * The operating system name (e.g., "Windows", "Linux", "macOS").
-     * @type {string}
+     * The operating system name (e.g., "Windows", "Linux", "macOS", "Android", "iOS").
      */
     osName: string;
     /**
-     * The operating system version.  May be null if unknown.
-     * @type {number|null}
+     * The operating system version as a number, or `null` if the version could not be determined.
      */
     osVersion: number | null;
     /**
-     * The name of the browser (e.g., "Chrome", "Firefox", "Safari").
-     * @type {string}
+     * The browser name (e.g., "Chrome", "Firefox", "Safari", "Edge").
      */
     browserName: string;
 }
 /**
- * Interface for obtaining browser-related information.
+ * Utility class for parsing and extracting browser information from user agent strings.
  * @hideconstructor
  */
 export default class {
     /**
-     * Parses user agent string to extract browser, OS, and platform information.
+     * Parses a user agent string to extract browser, OS, and platform information.
      * @example
      * import {Browser} from 'nodejs-shared';
      *
-     * Browser.parse('Mozilla/5.0 (Linux; Android 9; Lenovo TB-8505F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/83.0.4103.101 Mobile Safari/537.36');
+     * // Parse a mobile browser user agent.
+     * const mobileInfo = Browser.parse('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36');
      * // {
      * //   platform: 'mobile',
      * //   osName: 'Android',
-     * //   osVersion: 9,
+     * //   osVersion: 13,
      * //   browserName: 'Chrome'
      * // }
      *
-     * Browser.parse('Mozilla/5.0 (iPad; CPU OS 12_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148');
+     * // Parse a desktop browser user agent.
+     * const desktopInfo = Browser.parse('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36');
      * // {
-     * //   platform: 'tablet',
-     * //   osName: 'iOS',
-     * //   osVersion: 12.2,
-     * //   browserName: 'Safari'
+     * //   platform: 'desktop',
+     * //   osName: 'Windows',
+     * //   osVersion: null,
+     * //   browserName: 'Chrome'
      * // }
-     * @param {string} ua User agent string.
-     * @return {BrowserInfoResult} An object containing parsed browser information. Returns `null` if parsing fails.
+     * @param {string} ua User agent string to parse.
+     * @return {BrowserInfoResult|null} An object containing parsed browser information, or `null` if parsing fails.
      */
     static parse(ua: string): BrowserInfoResult | null;
 }

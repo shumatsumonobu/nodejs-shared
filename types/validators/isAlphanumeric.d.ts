@@ -4,18 +4,22 @@
  */
 export interface IsAlphanumericOptions {
     /**
-     * Characters or patterns to ignore during validation. If a string is provided, those specific characters will be ignored.
-     * If a RegExp is provided, matching patterns will be ignored. For example, if `ignore` is `"-"` then spaces and hyphens
-     * in the input value will not be considered during validation. If a RegExp is provided, it should match the characters
-     * to be *ignored*, not the alphanumeric characters themselves.
+     * Characters or patterns to ignore during validation.
+     * If a string, those specific characters are ignored. If a RegExp, matching patterns are ignored.
      */
     ignore?: string | RegExp;
 }
 /**
- * Checks if a string is alphanumeric (a-zA-Z0-9), optionally ignoring specified characters.
+ * Checks if a string contains only alphanumeric characters (a-zA-Z0-9), optionally ignoring specified characters.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isAlphanumeric('abc123');              // true
+ * validators.isAlphanumeric('abc 123');             // false
+ * validators.isAlphanumeric('abc-123', {ignore: '-'}); // true
  * @param {string} value The string to validate.
- * @param {IsAlphanumericOptions} options Validation options, including characters to ignore.
- * @return {boolean} `true` if the string is alphanumeric (or contains only ignored characters), `false` otherwise.
+ * @param {IsAlphanumericOptions} options Validation options.
+ * @return {boolean} `true` if the string is alphanumeric (ignoring specified characters), `false` otherwise.
  */
 declare const _default: (value: string, options?: IsAlphanumericOptions) => boolean;
 export default _default;

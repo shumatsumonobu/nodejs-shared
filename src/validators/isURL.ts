@@ -6,30 +6,37 @@ import validator from 'validator';
  */
 export interface IsURLOptions {
   /**
-   * Requires a Top-Level Domain (TLD) if `true`. Defaults to `true`.
+   * Requires a Top-Level Domain (TLD) if `true`. Default is `true`.
    */
   requireTld?: boolean;
   /**
-   * Allows wildcard domains (e.g., `*.example.com`) if `true`. Defaults to `false`.
+   * Allows wildcard domains (e.g., `*.example.com`) if `true`. Default is `false`.
    */
   allowWildcard?: boolean;
   /**
-   * Allows URL fragments (e.g., `#fragment`) if `true`. Defaults to `false`.
+   * Allows URL fragments (e.g., `#section`) if `true`. Default is `false`.
    */
   allowFragments?: boolean;
   /**
-   * Allows query components (e.g., `?query=value`) if `true`. Defaults to `false`.
+   * Allows query components (e.g., `?key=value`) if `true`. Default is `false`.
    */
   allowQueryComponents?: boolean;
 }
 
 /**
- * Checks if a string is a valid URL.
+ * Checks if a string is a valid URL. Requires `http` or `https` protocol by default.
+ * @example
+ * import {validators} from 'nodejs-shared';
+ *
+ * validators.isURL('https://example.com');          // true
+ * validators.isURL('http://localhost', {requireTld: false}); // true
+ * validators.isURL('example.com');                  // false (no protocol)
+ * validators.isURL('ftp://example.com');            // false (invalid protocol)
  * @param {string} value The string to validate.
- * @param {IsURLOptions} options Options for URL validation.
+ * @param {IsURLOptions} options Validation options.
  * @return {boolean} `true` if the string is a valid URL, `false` otherwise.
  */
-export default  (value: string, options: IsURLOptions = {}): boolean => {
+export default (value: string, options: IsURLOptions = {}): boolean => {
   const mergedOptions = {
     requireTld: true,
     allowWildcard: false,
