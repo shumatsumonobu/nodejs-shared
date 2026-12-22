@@ -360,7 +360,7 @@ validators.isIP('192.168.1.0/24', {version: 4, allowRange: true}); // true
 
 ## Requirements
 
-- **Node.js** 18+
+- **Node.js** 26+
 - **ImageMagick** &mdash; required by `ImageUtils` for GIF frame operations and format conversion
 
 ## Testing

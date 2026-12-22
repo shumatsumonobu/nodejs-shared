@@ -1,8 +1,11 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import url from 'node:url';
-import {imageSize as sizeOf} from 'image-size';
+import {imageSize} from 'image-size';
 import {ImageUtils} from '../dist/build.mjs';
+
+// image-size 2 no longer accepts a file path, so read the file and pass the buffer.
+const sizeOf = filePath => imageSize(fs.readFileSync(filePath));
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 const fixturesDir = `${__dirname}/fixtures`;

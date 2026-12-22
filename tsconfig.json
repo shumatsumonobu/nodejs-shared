@@ -3,10 +3,9 @@
     "target": "ESNext",
     "module": "ESNext",
     "rootDir": "./src",
-    "moduleResolution": "node",
-    "baseUrl": "./",
+    "moduleResolution": "bundler",
     "paths": {
-      "~/*": ["src/*"]
+      "~/*": ["./src/*"]
     },
     "declaration": true,
     "outDir": "./dist",

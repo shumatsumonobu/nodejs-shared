@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.0.0] - 2026/12/22
+
+### Breaking Changes
+
+- **Node.js 26+**: Node.js 26 or later is now required (`engines.node` is `>=26`).
+
+### Changed
+
+- Updated `sharp` to v0.35, `image-size` to v2, `glob` to v15, `mime-types` to v3, and other dependencies to latest versions. No production dependency has a known vulnerability (`npm audit --omit=dev`).
+- `ImageUtils.getImageDimensions()` reads the file into a buffer before measuring it, because `image-size` v2 no longer accepts a file path. The return value is unchanged.
+- Build: TypeScript is now pinned to v6 as a dev dependency (`rollup-plugin-typescript2` does not support TypeScript 7), `tsconfig.json` uses `moduleResolution: "bundler"` without `baseUrl`, and `rollup.config.js` imports JSON with `with` instead of `assert`.
+
 ## [2.0.1] - 2026/3/8
 
 ### Changed

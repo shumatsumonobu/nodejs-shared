@@ -492,7 +492,7 @@ export default class {
    */
   public static getImageDimensions(filePath: string): {width: number; height: number}|null {
     try {
-      const {width, height} = sizeOf(filePath);
+      const {width, height} = sizeOf(fs.readFileSync(filePath));
       return width && height ? {width, height} : null;
     } catch {
       return null;
